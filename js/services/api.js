@@ -31,6 +31,7 @@ export function traducir(error) {
   if (code === '23514') return new ErrorApp('Algún dato no es válido. Revisa los valores e inténtalo de nuevo.', { codigo: code, original: error });
   if (code === '42501' || /permission denied|row-level security/i.test(msg)) return new ErrorApp('No tienes permiso para esta acción.', { codigo: code, original: error });
   if (code === 'PGRST301' || /JWT|token/i.test(msg) && /expired|invalid/i.test(msg)) return new ErrorApp('Tu sesión se está renovando. Inténtalo de nuevo en un momento.', { codigo: code, original: error });
+  if (code === 'PGRST202' || code === '42883') return new ErrorApp('La base de datos aún no tiene esta función. Falta aplicar la última actualización (migración) en Supabase.', { codigo: code, original: error });
   if (code === 'P0001' || code === 'P0002' || code === '28000') return new ErrorApp(msg, { codigo: code, original: error });
   if (/Invalid login credentials/i.test(msg)) return new ErrorApp('Usuario o contraseña incorrectos.', { codigo: code, original: error });
   if (/Email not confirmed/i.test(msg)) return new ErrorApp('El correo aún no está confirmado.', { codigo: code, original: error });
