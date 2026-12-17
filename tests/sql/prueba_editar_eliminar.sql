@@ -17,15 +17,17 @@ begin
   perform public.asegurar_datos_iniciales();
 
   insert into public.movimientos_capital (fecha, tipo, valor, descripcion) values (v_hoy - 100, 'aporte', 5000000, 'Capital');
-  insert into public.clientes (nombre, telefono) values ('Ana', '+573001234567') returning id into v_cl1;
-  insert into public.clientes (nombre, telefono) values ('Beto', '+573007654321') returning id into v_cl2;
+  insert into public.clientes (nombre, telefono, documento, direccion) values ('Ana', '+573001234567', '1020304050', 'Calle 1 # 2-3') returning id into v_cl1;
+  insert into public.clientes (nombre, telefono, documento, direccion) values ('Beto', '+573007654321', '1098765432', 'Carrera 4 # 5-6') returning id into v_cl2;
 
   -- Crédito con fecha equivocada
   v_cr := public.crear_credito(jsonb_build_object('cliente_id', v_cl1, 'monto', 600000, 'valor_cuota', 150000, 'num_cuotas', 8,
     'frecuencia', 'mensual', 'fecha_inicio', v_hoy + 40));
   v_id := (v_cr ->> 'id')::bigint;
 
-  -- La protección sigue fuera de las RPC
+  -- La protección sigue fuera de las RPC (cada petición de la app es su propia transacción:
+  -- aquí se limpia la marca que dejó crear_credito para simular una petición nueva)
+  perform set_config('app.rpc', '', true);
   v_ok := false;
   begin update public.creditos set fecha_inicio = v_hoy where id = v_id; exception when others then v_ok := sqlerrm like 'Las condiciones%'; end;
   assert v_ok, 'fecha_inicio sigue protegida fuera de la RPC';
