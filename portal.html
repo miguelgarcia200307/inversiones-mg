@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light">
   <meta name="supported-color-schemes" content="light">
-  <meta name="theme-color" content="#F5F3EE">
+  <meta name="theme-color" content="#062E23">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="format-detection" content="telephone=no">
@@ -19,32 +19,25 @@
   <link rel="stylesheet" href="./css/base.css">
   <link rel="stylesheet" href="./css/components.css">
   <link rel="stylesheet" href="./css/animations.css">
-  <style>
-    body { background: var(--bg); }
-    .portal { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-top) + 18px) max(var(--pad), var(--safe-right)) calc(var(--safe-bottom) + 110px) max(var(--pad), var(--safe-left)); }
-    .portal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
-    .portal-head img { width: 44px; height: 44px; }
-    .portal-head .t-headline { line-height: 1.2; }
-    .portal h1 { font: var(--t-large); letter-spacing: .01em; margin-bottom: 4px; }
-    .proxima { border-radius: 22px; padding: 18px; color: #fff; background: linear-gradient(145deg, var(--brand) 0%, #0C7D59 100%); box-shadow: 0 12px 28px rgba(11,110,79,.24); }
-    .proxima.vencida { background: linear-gradient(145deg, #B23636 0%, #C24242 100%); box-shadow: 0 12px 28px rgba(178,54,54,.22); }
-    .proxima .k { font: var(--t-footnote); opacity: .9; }
-    .proxima .v { font: 700 32px/38px var(--font-rounded); font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin: 2px 0 4px; }
-    .proxima .s { font: var(--t-subhead); opacity: .95; }
-    .wa-fab { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 16px); width: min(560px, calc(100vw - 32px)); z-index: 10; box-shadow: var(--shadow-2); }
-    .portal details > summary { list-style: none; cursor: pointer; }
-    .portal details > summary::-webkit-details-marker { display: none; }
-    .portal .fin { opacity: .85; }
-  </style>
+  <link rel="stylesheet" href="./css/portal.css">
 </head>
-<body>
-  <main id="portal" class="portal" aria-live="polite">
-    <div class="stack" aria-hidden="true">
-      <div class="sk" style="height:48px;width:60%;border-radius:12px"></div>
-      <div class="sk sk-card"></div>
-      <div class="sk" style="height:260px;border-radius:18px"></div>
-    </div>
-  </main>
+<body class="p-body">
+  <div id="portal" aria-busy="true">
+    <!-- Carga: mismo esqueleto que el portal -->
+    <header class="p-hero" aria-hidden="true">
+      <span class="p-orb o1"></span><span class="p-orb o2"></span>
+      <div class="p-hero-in">
+        <div class="p-brand"><img class="p-logo-carga" src="./assets/logo-mark.svg" alt="" width="40" height="40"><div><div class="p-sk" style="width:130px;height:14px"></div><div class="p-sk" style="width:90px;height:10px;margin-top:6px"></div></div></div>
+        <div class="p-saludo"><div class="p-sk" style="width:110px;height:12px"></div><div class="p-sk" style="width:180px;height:36px;margin-top:10px"></div><div class="p-sk" style="width:240px;height:14px;margin-top:10px"></div></div>
+        <div class="p-glass"><div class="grow"><div class="p-sk" style="width:120px;height:12px"></div><div class="p-sk" style="width:170px;height:32px;margin-top:10px"></div><div class="p-sk" style="width:200px;height:12px;margin-top:10px"></div></div><div class="p-cuenta"></div></div>
+      </div>
+    </header>
+    <main class="p-main" aria-hidden="true">
+      <div class="p-sk" style="height:232px;border-radius:28px"></div>
+      <div class="p-tiles"><div class="p-sk" style="height:104px;border-radius:20px"></div><div class="p-sk" style="height:104px;border-radius:20px"></div></div>
+    </main>
+    <p class="sr-only" role="status">Cargando tu plan de pagos…</p>
+  </div>
   <noscript><p style="padding:24px">Activa JavaScript para ver tu plan de pagos.</p></noscript>
   <script type="module" src="./js/portal.js"></script>
 </body>

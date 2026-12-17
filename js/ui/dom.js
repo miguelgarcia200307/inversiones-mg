@@ -22,7 +22,11 @@ export function h(sel, props, ...hijos) {
   for (const [k, v] of Object.entries(props)) {
     if (v === undefined || v === null || v === false || k === 'svg') continue;
     if (k === 'class' || k === 'className') { String(v).split(/\s+/).filter(Boolean).forEach((c) => el.classList.add(c)); }
-    else if (k === 'style') { if (typeof v === 'string') el.style.cssText = v; else Object.assign(el.style, v); }
+    else if (k === 'style') {
+      if (typeof v === 'string') el.style.cssText = v;
+      // Las variables CSS (--x) solo se aplican con setProperty
+      else for (const [p, val] of Object.entries(v)) { if (p.startsWith('--')) el.style.setProperty(p, val); else el.style[p] = val; }
+    }
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else if (k === 'html') el.innerHTML = v; // solo contenido de confianza (íconos SVG propios)
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);

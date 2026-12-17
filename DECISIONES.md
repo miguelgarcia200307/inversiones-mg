@@ -58,6 +58,8 @@ Herramientas que **solo** se usan en el computador para desarrollar y no se publ
 - Muestra créditos **activos, finalizados y renovados**. Los **castigados no** aparecen: el portal es para consultar pagos, no para cobranza de cartera perdida.
 - El **estado de las cuotas** (pagada, vencida, pendiente) se muestra siempre en el portal: sin él la página no sirve de nada. Las demás opciones de visibilidad (monto, total, saldo) se respetan igual que en el PDF y en WhatsApp.
 - Nunca muestra tasas, ganancias ni rendimiento; la RPC ni siquiera devuelve esos campos.
+- **Diseño del portal** (`css/portal.css`): encabezado esmeralda con luces que flotan y filetes tipo billete (SVG generado, sin imágenes), saludo según la hora de Bogotá y tarjeta de vidrio con el pago más urgente y su cuenta regresiva (rojo si hay vencidas, dorado si vence hoy). Cada crédito es una tarjeta tipo bancaria con anillo de avance; con varios créditos activos hay pestañas. Las cuotas van en línea de tiempo (pagada, parcial, próxima, vence hoy, vencida); los planes largos se despliegan. Pagos recibidos, créditos anteriores (con confeti si ya no debe nada), barra de contacto (WhatsApp y llamar) y actualización manual o al volver a la pestaña. Todo respeta "reducir movimiento" y pasa axe-core sin problemas.
+- Las animaciones de conteo solo cambian el número visible (`aria-hidden`); el lector de pantalla lee el valor final.
 
 ## Notificaciones push
 

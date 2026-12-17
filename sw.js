@@ -5,7 +5,7 @@
 // - Push: muestra el aviso, actualiza la insignia y abre la pantalla correcta al tocarlo.
 // - La actualización se activa solo cuando el usuario toca "Actualizar" (mensaje SKIP_WAITING).
 
-const VERSION = '1.0.0-6';
+const VERSION = '1.0.0-7';
 const CACHE_APP = `inversionesmg-app-${VERSION}`;
 const CACHE_CDN = 'inversionesmg-cdn-v1';
 
@@ -19,6 +19,7 @@ const SHELL = [
   './css/base.css',
   './css/components.css',
   './css/animations.css',
+  './css/portal.css',
   './js/app.js',
   './js/router.js',
   './js/supabase.js',
