@@ -1,0 +1,6 @@
+# Configuración mínima para la CLI de Supabase (despliegue de la Edge Function).
+project_id = "inversionesmg"
+
+[functions.notify]
+# La función se protege con el secreto compartido (cron) o con el JWT del usuario (verificado dentro).
+verify_jwt = false

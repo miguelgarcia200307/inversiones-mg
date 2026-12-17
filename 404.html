@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex">
+  <title>Inversiones MG</title>
+  <script>
+    // Respaldo para GitHub Pages: cualquier ruta inexistente vuelve a la app conservando el hash.
+    (function () {
+      // En un sitio de proyecto (usuario.github.io/repo/…) la app vive en el primer segmento.
+      var partes = location.pathname.split('/').filter(Boolean);
+      var base = partes.length ? '/' + partes[0] + '/' : '/';
+      var resto = partes.slice(1).join('/').replace(/\.html$/, '');
+      // /repo/clientes/12 → /repo/index.html#/clientes/12
+      var hash = location.hash || (resto && resto !== 'index' ? '#/' + resto : '');
+      location.replace(base + 'index.html' + hash);
+    })();
+  </script>
+</head>
+<body style="background:#F5F3EE;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#121417;display:grid;place-items:center;min-height:100vh;margin:0">
+  <p>Redirigiendo a <a href="./index.html">Inversiones MG</a>…</p>
+</body>
+</html>

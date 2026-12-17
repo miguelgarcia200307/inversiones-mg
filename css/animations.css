@@ -1,0 +1,72 @@
+/* Inversiones MG — Animaciones */
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { to { transform: translateX(100%); } }
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+@keyframes banner-in { from { transform: translate(-50%, 30px); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } }
+@keyframes check-pop { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes logo-in { 0% { opacity: 0; transform: scale(.7) translateY(10px); } 70% { opacity: 1; transform: scale(1.04); } 100% { transform: none; } }
+@keyframes draw-line { from { stroke-dashoffset: var(--len, 1000); } to { stroke-dashoffset: 0; } }
+@keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+
+.anim-fade-up { animation: fade-up 460ms var(--ease-out) both; }
+.anim-pop { animation: pop 420ms var(--spring) both; }
+.anim-shake { animation: shake 420ms var(--ease) both; }
+.stagger > * { animation: fade-up 460ms var(--ease-out) both; }
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 40ms; }
+.stagger > *:nth-child(3) { animation-delay: 80ms; }
+.stagger > *:nth-child(4) { animation-delay: 120ms; }
+.stagger > *:nth-child(5) { animation-delay: 160ms; }
+.stagger > *:nth-child(6) { animation-delay: 200ms; }
+.stagger > *:nth-child(n+7) { animation-delay: 240ms; }
+.logo-in { animation: logo-in 700ms var(--spring) both; }
+.cuota.just-paid .n { animation: check-pop 420ms var(--spring) both; }
+
+/* Gráficas: se dibujan al entrar en pantalla */
+.chart .draw { stroke-dasharray: var(--len, 1000); stroke-dashoffset: var(--len, 1000); }
+.chart.visible .draw { animation: draw-line 1100ms var(--ease-out) forwards; }
+.chart .bar { transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); }
+.chart.visible .bar { animation: rise 700ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.chart .barh { transform-box: fill-box; transform-origin: left; transform: scaleX(0); }
+.chart.visible .barh { animation: grow-x 800ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.chart .fade { opacity: 0; }
+.chart.visible .fade { animation: fade-in 500ms 600ms linear forwards; }
+
+/* Transiciones de pantalla (respaldo CSS) */
+.view.push-enter { animation: push-enter var(--d-slow) var(--ease) both; z-index: 3; box-shadow: -8px 0 24px rgba(0,0,0,.06); }
+.view.push-leave { animation: push-leave var(--d-slow) var(--ease) both; z-index: 1; }
+.view.pop-enter { animation: pop-enter var(--d-slow) var(--ease) both; z-index: 1; }
+.view.pop-leave { animation: pop-leave var(--d-slow) var(--ease) both; z-index: 3; box-shadow: -8px 0 24px rgba(0,0,0,.06); }
+.view.fade-enter { animation: fade-in 220ms linear both; }
+@keyframes push-enter { from { transform: translateX(100%); } to { transform: translateX(0); } }
+@keyframes push-leave { from { transform: translateX(0); filter: brightness(1); } to { transform: translateX(-30%); filter: brightness(.92); } }
+@keyframes pop-enter { from { transform: translateX(-30%); filter: brightness(.92); } to { transform: translateX(0); filter: brightness(1); } }
+@keyframes pop-leave { from { transform: translateX(0); } to { transform: translateX(100%); } }
+
+/* View Transitions API: misma coreografía push / pop de iOS */
+.stage { view-transition-name: stage; }
+.tabbar { view-transition-name: tabbar; }
+.sidebar { view-transition-name: sidebar; }
+::view-transition-group(root) { animation: none; }
+::view-transition-old(stage), ::view-transition-new(stage) { animation-duration: var(--d-slow); animation-timing-function: var(--ease); animation-fill-mode: both; mix-blend-mode: normal; }
+html[data-nav="push"]::view-transition-new(stage) { animation-name: push-enter; z-index: 2; box-shadow: -8px 0 24px rgba(0,0,0,.06); }
+html[data-nav="push"]::view-transition-old(stage) { animation-name: push-leave; z-index: 1; }
+html[data-nav="pop"]::view-transition-new(stage) { animation-name: pop-enter; z-index: 1; }
+html[data-nav="pop"]::view-transition-old(stage) { animation-name: pop-leave; z-index: 2; }
+html[data-nav="fade"]::view-transition-old(stage) { animation: fade-in 200ms linear reverse both; }
+html[data-nav="fade"]::view-transition-new(stage) { animation: fade-in 220ms linear both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .view.push-enter, .view.pop-enter { animation: fade-in 160ms linear both; }
+  .view.push-leave, .view.pop-leave { animation: fade-in 160ms linear reverse both; }
+  .chart .bar, .chart .barh, .chart .draw, .chart .fade { animation: fade-in 200ms linear both !important; transform: none; stroke-dashoffset: 0; opacity: 1; }
+  .stagger > *, .anim-fade-up, .anim-pop, .logo-in { animation: fade-in 160ms linear both; }
+}

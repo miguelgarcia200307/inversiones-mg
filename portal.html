@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <meta name="theme-color" content="#F5F3EE">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="Consulta tu plan de pagos.">
+  <title>Mi plan de pagos</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/logo-mark.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="./assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon-180.png">
+  <link rel="preconnect" href="https://ulvmvyysykizsmtpqudd.supabase.co" crossorigin>
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/components.css">
+  <link rel="stylesheet" href="./css/animations.css">
+  <style>
+    body { background: var(--bg); }
+    .portal { max-width: 640px; margin: 0 auto; padding: calc(var(--safe-top) + 18px) max(var(--pad), var(--safe-right)) calc(var(--safe-bottom) + 110px) max(var(--pad), var(--safe-left)); }
+    .portal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .portal-head img { width: 44px; height: 44px; }
+    .portal-head .t-headline { line-height: 1.2; }
+    .portal h1 { font: var(--t-large); letter-spacing: .01em; margin-bottom: 4px; }
+    .proxima { border-radius: 22px; padding: 18px; color: #fff; background: linear-gradient(145deg, var(--brand) 0%, #0C7D59 100%); box-shadow: 0 12px 28px rgba(11,110,79,.24); }
+    .proxima.vencida { background: linear-gradient(145deg, #B23636 0%, #C24242 100%); box-shadow: 0 12px 28px rgba(178,54,54,.22); }
+    .proxima .k { font: var(--t-footnote); opacity: .9; }
+    .proxima .v { font: 700 32px/38px var(--font-rounded); font-variant-numeric: tabular-nums; letter-spacing: -.02em; margin: 2px 0 4px; }
+    .proxima .s { font: var(--t-subhead); opacity: .95; }
+    .wa-fab { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--safe-bottom) + 16px); width: min(560px, calc(100vw - 32px)); z-index: 10; box-shadow: var(--shadow-2); }
+    .portal details > summary { list-style: none; cursor: pointer; }
+    .portal details > summary::-webkit-details-marker { display: none; }
+    .portal .fin { opacity: .85; }
+  </style>
+</head>
+<body>
+  <main id="portal" class="portal" aria-live="polite">
+    <div class="stack" aria-hidden="true">
+      <div class="sk" style="height:48px;width:60%;border-radius:12px"></div>
+      <div class="sk sk-card"></div>
+      <div class="sk" style="height:260px;border-radius:18px"></div>
+    </div>
+  </main>
+  <noscript><p style="padding:24px">Activa JavaScript para ver tu plan de pagos.</p></noscript>
+  <script type="module" src="./js/portal.js"></script>
+</body>
+</html>
