@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderPlantilla, planWhatsApp, variablesMensaje, waHtml, enlaceWhatsApp, variablesUsadas } from '../js/core/templates.js';
+import { renderPlantilla, planWhatsApp, variablesMensaje, waHtml, enlaceWhatsApp, variablesUsadas, opcionesDePlantilla, OPCIONES_VIS } from '../js/core/templates.js';
 import {
   cop, pct, parsePesos, parseDecimal, fechaCorta, fechaLarga, relativa, hoyBogota, normalizarTelefono,
   telefonoBonito, telefonoEnVivo, primerNombre, iniciales, slugArchivo, esFechaISO, copCorto, diaSemana,
@@ -120,4 +120,44 @@ test('Enlace wa.me con emojis, saltos y formato bien codificados', () => {
   const url = enlaceWhatsApp('+573001234567', '✅ *Hola*\n_Ana_ ~x~');
   assert.equal(url, 'https://wa.me/573001234567?text=%E2%9C%85%20*Hola*%0A_Ana_%20~x~');
   assert.equal(decodeURIComponent(url.split('text=')[1]), '✅ *Hola*\n_Ana_ ~x~');
+});
+
+test('Bloques {{#var}} y {{^var}}: se quitan completos con su título', () => {
+  const t = 'Hola\n{{#plan}}\n📊 *Plan:*\n{{plan}}\n{{/plan}}\n{{^pagado}}\nGracias\n{{/pagado}}\n{{#pagado}}🎉 Pagado{{/pagado}}\nFin';
+  assert.equal(renderPlantilla(t, { plan: '1\n2', pagado: '' }), 'Hola\n📊 *Plan:*\n1\n2\nGracias\nFin');
+  assert.equal(renderPlantilla(t, { plan: '', pagado: 'sí' }), 'Hola\n🎉 Pagado\nFin');
+  // Bloque de una variable desconocida: se deja tal cual para que el usuario note el error
+  assert.ok(renderPlantilla('{{#nada}}x{{/nada}}', {}).includes('{{#nada}}'));
+  assert.deepEqual(variablesUsadas('{{#plan_pagos}}{{plan_pagos}}{{/plan_pagos}} {{^credito_pagado}}{{/credito_pagado}}').sort(), ['credito_pagado', 'plan_pagos']);
+});
+
+test('Opciones de visibilidad: cada interruptor cambia su variable', () => {
+  const ctx = { credito, cliente, cuotas, ajustes: {}, hoy: '2026-12-17' };
+  const todo = variablesMensaje({ ...ctx, visibilidad: { mostrar_monto: true } });
+  assert.equal(todo.total_credito, '$600.000');
+  assert.equal(todo.cuotas_pagadas, '2');
+  assert.equal(todo.saldo_pendiente, '$300.000');
+  assert.equal(todo.monto, '$400.000');
+  assert.equal(todo.frecuencia, '');
+  assert.ok(todo.plan_pagos.includes('✅'));
+  assert.equal(todo.credito_pagado, '');
+  const nada = variablesMensaje({ ...ctx, visibilidad: { mostrar_plan: false, mostrar_total: false, mostrar_progreso: false, mostrar_saldo: false, mostrar_proxima: false, incluir_enlace: false } });
+  for (const k of ['plan_pagos', 'total_credito', 'cuotas_pagadas', 'cuotas_restantes', 'saldo_pendiente', 'proxima_cuota_fecha', 'proxima_cuota_valor', 'monto']) assert.equal(nada[k], '', k);
+  const pagado = variablesMensaje({ ...ctx, cuotas: cuotas.map((c) => ({ ...c, pagado: 150000, estado: 'pagada' })) });
+  assert.equal(pagado.credito_pagado, 'sí');
+  assert.equal(variablesMensaje({ ...ctx, credito: { ...credito, frecuencia: 'quincenal' } }).frecuencia, 'quincenal');
+});
+
+test('La hoja de envío solo ofrece las opciones que cambian la plantilla', () => {
+  const ops = opcionesDePlantilla('Hola {{primer_nombre}}\n⏳ {{saldo_pendiente}}\n{{#plan_pagos}}\n{{plan_pagos}}\n{{/plan_pagos}}').map((o) => o.clave);
+  assert.deepEqual(ops, ['mostrar_plan', 'mostrar_estado', 'mostrar_saldo']);
+  assert.deepEqual(opcionesDePlantilla('Hola {{primer_nombre}}'), []);
+  // Datos del cliente: solo PDF, nunca en mensajes
+  assert.ok(!OPCIONES_VIS.find((o) => o.clave === 'mostrar_cliente').vars.length);
+});
+
+test('Plan de WhatsApp: cuotas vencidas señaladas', () => {
+  const plan = planWhatsApp(cuotas.map((c) => ({ ...c, pagado: 0, estado: 'pendiente' })), { hoy: '2027-01-20' });
+  assert.ok(plan.startsWith('⚠️ 1. 15 dic 2026'));
+  assert.ok(plan.includes('🔸 3. 13 feb 2027'));
 });

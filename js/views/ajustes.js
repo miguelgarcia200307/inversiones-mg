@@ -13,6 +13,7 @@ import { APP_VERSION, LOGIN_DOMAIN } from '../../config.js';
 import { urlApp } from './login.js';
 import { actualizar, traducir } from '../services/api.js';
 import { crearVista, seccion } from './_vista.js';
+import { OPCIONES_VIS, VISIBILIDAD_DEFECTO } from '../core/templates.js';
 
 /** Hoja para cambiar la contraseña (también tras abrir el enlace de recuperación). */
 export function abrirCambioClave({ recuperacion = false } = {}) {
@@ -93,15 +94,6 @@ export function abrirCorreoRecuperacion(usuario) {
   setTimeout(() => correo.focus(), 400);
   return hoja;
 }
-
-const OPCIONES_VIS = [
-  ['mostrar_monto', 'Mostrar valor prestado'],
-  ['mostrar_total', 'Mostrar total a pagar'],
-  ['mostrar_estado', 'Mostrar estado de pagos', 'Cuotas pagadas tachadas'],
-  ['mostrar_saldo', 'Mostrar saldo pendiente'],
-  ['mostrar_cliente', 'Mostrar datos del cliente', 'Solo en el PDF'],
-  ['incluir_enlace', 'Incluir enlace al portal'],
-];
 
 export default async function ajustes({ store, router }) {
   const v = crearVista({ titulo: 'Ajustes', router });
@@ -204,14 +196,15 @@ export default async function ajustes({ store, router }) {
     v.inner.append(seccionNotificaciones(aj));
 
     // ---------- Visibilidad ----------
-    const vis = { ...aj.visibilidad_def };
-    v.inner.append(seccion('Plan de pagos: qué ve el cliente', h('div.list', OPCIONES_VIS.map(([k, t, sub]) => {
+    const vis = { ...VISIBILIDAD_DEFECTO, ...aj.visibilidad_def };
+    v.inner.append(seccion('Mensajes y plan: qué ve el cliente', h('div.list', OPCIONES_VIS.map(({ clave: k, texto: t, sub: sub0, pdf }) => {
+      const sub = [sub0, !pdf ? 'Solo en mensajes' : null].filter(Boolean).join(' · ') || undefined;
       const fila = filaInterruptor(t, sub, !!vis[k], async (val) => {
         vis[k] = val;
         if (!(await guardar({ visibilidad_def: { ...vis } }, { silencioso: true }))) { vis[k] = !val; fila.input.checked = !val; }
       });
       return fila;
-    })), { pie: 'Valores por defecto para el mensaje, el PDF y el portal. Cada crédito puede cambiarlos al enviar el plan.' }));
+    })), { pie: 'Valores por defecto para los mensajes de WhatsApp, el PDF y el portal. Cada crédito puede cambiarlos al enviar un mensaje; lo que elijas se recuerda para ese crédito.' }));
 
     // ---------- Respaldo ----------
     v.inner.append(seccionRespaldo());

@@ -7,31 +7,47 @@ insert into public.plantillas_sistema (clave, nombre, emoji, orden, cuerpo) valu
 ━━━━━━━━━━━━━━━
 Hola, *{{primer_nombre}}* 👋
 
-Este es el plan de pagos de tu *{{credito}}*, que inicia el _{{fecha_inicio}}_:
-
-{{plan_pagos}}
+Este es el plan de pagos de tu *{{credito}}* ({{codigo}}), con inicio el _{{fecha_inicio}}_.
 
 💵 *Valor prestado:* {{monto}}
-💰 *Valor de cada cuota:* {{valor_cuota}}
-🗓️ *Número de cuotas:* {{total_cuotas}}
+💰 *Cuota:* {{valor_cuota}} {{frecuencia}} · {{total_cuotas}} cuotas
+🧾 *Total a pagar:* {{total_credito}}
+✔️ *Cuotas pagadas:* {{cuotas_pagadas}} de {{total_cuotas}}
+⏳ *Saldo pendiente:* {{saldo_pendiente}}
+📅 *Próxima cuota:* {{proxima_cuota_fecha}} por {{proxima_cuota_valor}}
+{{#plan_pagos}}
 
-Puedes consultar tu plan en cualquier momento aquí:
-🔗 {{enlace_portal}}
+🗓️ *Tus cuotas:*
+{{plan_pagos}}
+{{/plan_pagos}}
+{{#enlace_portal}}
+
+🔗 Consulta tu plan cuando quieras:
+{{enlace_portal}}
+{{/enlace_portal}}
 
 ¡Gracias por tu confianza! 🤝$t$),
 
 ('bienvenida_credito', 'Bienvenida al crédito', '🤝', 2, $t$🤝 *¡Bienvenido, {{primer_nombre}}!*
 
-Tu *{{credito}}* quedó registrado con *{{negocio}}*.
+Tu *{{credito}}* ({{codigo}}) quedó registrado con *{{negocio}}*. Estos son los detalles:
 
 💵 *Valor entregado:* {{monto}}
-💰 *Cuota:* {{valor_cuota}} · {{total_cuotas}} cuotas
+💰 *Cuota:* {{valor_cuota}} {{frecuencia}} · {{total_cuotas}} cuotas
+🧾 *Total a pagar:* {{total_credito}}
 📅 *Primera cuota:* {{proxima_cuota_fecha}}
+{{#plan_pagos}}
 
-Te enviaremos un recordatorio antes de cada fecha. Tu plan siempre está disponible aquí:
-🔗 {{enlace_portal}}
+🗓️ *Tu plan de pagos:*
+{{plan_pagos}}
+{{/plan_pagos}}
+{{#enlace_portal}}
 
-¡Gracias por tu confianza! ✨
+🔗 Consulta tu plan cuando quieras:
+{{enlace_portal}}
+{{/enlace_portal}}
+
+Te enviaremos un recordatorio antes de cada fecha. ¡Gracias por tu confianza! ✨
 _{{negocio}}_$t$),
 
 ('recordatorio_previo', 'Recordatorio previo', '🔔', 3, $t$🔔 *Recordatorio de pago*
@@ -64,16 +80,29 @@ _{{negocio}}_$t$),
 
 ('pago_recibido', 'Pago recibido', '✅', 6, $t$✅ *¡Pago recibido!*
 
-Hola, *{{primer_nombre}}*. Hemos recibido tu pago de *{{valor_pagado}}* el _{{fecha_pago}}_, correspondiente a tu {{credito}}.
+Hola, *{{primer_nombre}}* 👋
+Confirmamos tu pago de *{{valor_pagado}}* del _{{fecha_pago}}_, abonado a tu *{{credito}}* ({{codigo}}).
+{{#credito_pagado}}
 
-¡Gracias por ponerte al día! 🙌
+🎉 *¡Con este pago completaste tu crédito!* Quedas a paz y salvo.
+{{/credito_pagado}}
+{{^credito_pagado}}
+¡Gracias por tu cumplimiento! 🙌
+{{/credito_pagado}}
+
+✔️ Cuotas pagadas: *{{cuotas_pagadas}} de {{total_cuotas}}*
+⏳ Saldo pendiente: *{{saldo_pendiente}}*
+📅 Próxima cuota: *{{proxima_cuota_fecha}}* por {{proxima_cuota_valor}}
+{{#plan_pagos}}
 
 📊 *Así va tu plan:*
 {{plan_pagos}}
+{{/plan_pagos}}
+{{#enlace_portal}}
 
-✔️ Cuotas pagadas: *{{cuotas_pagadas}}/{{total_cuotas}}*
-⏳ Saldo pendiente: *{{saldo_pendiente}}*
-📅 Próxima cuota: *{{proxima_cuota_fecha}}* por {{proxima_cuota_valor}}
+🔗 Consulta tu plan cuando quieras:
+{{enlace_portal}}
+{{/enlace_portal}}
 
 _{{negocio}}_$t$),
 

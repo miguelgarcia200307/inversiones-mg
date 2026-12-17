@@ -53,6 +53,7 @@ La app no tiene paso de compilación: los archivos de esta carpeta se publican t
    3. `20261217000003_portal_notificaciones.sql` — portal del cliente y cálculo de avisos.
    4. `20261217000004_cron.sql` — programación de las notificaciones (activa `pg_cron` y `pg_net`).
    5. `20261217000005_editar_eliminar_credito.sql` — corregir un crédito sin pagos y eliminar créditos.
+   6. `20261217000006_mensajes_whatsapp.sql` — mensajes de WhatsApp nuevos (plan, bienvenida con plan y pago recibido).
 4. Ejecuta también `supabase/seed.sql`, que contiene las plantillas de WhatsApp por defecto.
 
 Si un archivo muestra un error, no sigas con el siguiente. Revisa que hayas copiado el archivo completo.

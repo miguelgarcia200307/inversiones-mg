@@ -73,21 +73,27 @@ export async function generarPDFPlan({ credito, cliente, cuotas, visibilidad: vi
   // Resumen (solo lo que el usuario decidió mostrar)
   const pendientes = cuotas.filter((c) => !cuotaPagada(c));
   const saldo = pendientes.reduce((s, c) => s + saldoCuota(c), 0);
+  const proxima = [...pendientes].sort((a, b) => a.numero - b.numero)[0];
   const resumen = [];
   if (vis.mostrar_monto) resumen.push(['Valor prestado', cop(credito.monto)]);
   if (vis.mostrar_total) resumen.push(['Total a pagar', cop(credito.valor_cuota * credito.num_cuotas)]);
+  if (vis.mostrar_progreso) resumen.push(['Cuotas pagadas', `${cuotas.length - pendientes.length} de ${credito.num_cuotas}`]);
   if (vis.mostrar_saldo) resumen.push(['Saldo pendiente', cop(saldo)]);
-  if (resumen.length) {
-    const ancho = (W - 2 * M - (resumen.length - 1) * 10) / resumen.length;
-    resumen.forEach(([k, v], i) => {
+  if (vis.mostrar_proxima && proxima) resumen.push(['Próxima cuota', `${cop(saldoCuota(proxima))} · ${fechaCorta(proxima.fecha_vencimiento)}`]);
+  // Tarjetas en filas de hasta 3
+  for (let f = 0; f < resumen.length; f += 3) {
+    const fila = resumen.slice(f, f + 3);
+    const ancho = (W - 2 * M - (fila.length - 1) * 10) / fila.length;
+    fila.forEach(([k, v], i) => {
       const x = M + i * (ancho + 10);
       doc.setFillColor(...FONDO); doc.roundedRect(x, y, ancho, 52, 8, 8, 'F');
       doc.setFontSize(9); doc.setTextColor(...GRIS); doc.text(k.toUpperCase(), x + 12, y + 19);
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(15); doc.setTextColor(...(k === 'Saldo pendiente' ? VERDE : TINTA)); doc.text(v, x + 12, y + 40);
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(v.length > 18 ? 12.5 : 15); doc.setTextColor(...(k === 'Saldo pendiente' ? VERDE : TINTA)); doc.text(v, x + 12, y + 40);
       doc.setFont('helvetica', 'normal');
     });
-    y += 70;
+    y += 62;
   }
+  if (resumen.length) y += 8;
 
   // Tabla de cuotas
   const ord = [...cuotas].sort((a, b) => a.numero - b.numero);

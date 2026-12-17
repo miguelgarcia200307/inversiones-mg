@@ -66,7 +66,7 @@ export function abrirEditorPlantilla(pl = null) {
     vaciar(preview);
     preview.append(burbujaWA(texto || ' '));
     const desconocidas = variablesUsadas(cuerpo.value).filter((v) => !VARIABLES.some((x) => x.clave === v));
-    aviso.textContent = desconocidas.length ? `Variables que no existen: ${desconocidas.map((d) => `{{${d}}}`).join(', ')}` : 'Si una variable queda vacía (por ejemplo, el saldo con el crédito pagado), su línea se quita del mensaje.';
+    aviso.textContent = desconocidas.length ? `Variables que no existen: ${desconocidas.map((d) => `{{${d}}}`).join(', ')}` : 'Si una variable queda vacía (por ejemplo, el saldo con el crédito pagado o apagado en las opciones), su línea se quita. Para que un título desaparezca junto con su dato, enciérralos así: {{#plan_pagos}} … {{/plan_pagos}}. Con {{^credito_pagado}} … {{/credito_pagado}} el texto sale solo si la variable está vacía.';
     aviso.classList.toggle('c-danger', desconocidas.length > 0);
   };
   cuerpo.addEventListener('input', debounce(pintar, 80));
@@ -161,6 +161,7 @@ export function abrirEditorPlantilla(pl = null) {
 /** Texto corto para la lista: sin formato de WhatsApp, sin líneas decorativas y con las variables legibles. */
 function resumenCuerpo(cuerpo) {
   return cuerpo
+    .replace(/\{\{\s*[#^/]\s*[a-z_]+\s*\}\}/g, '')
     .replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (_, v) => `[${VARIABLES.find((x) => x.clave === v)?.desc ?? v}]`)
     .replace(/[*_~`]/g, '').replace(/[─—━-]{3,}/g, ' ')
     .replace(/\p{Extended_Pictographic}\uFE0F?/gu, '')

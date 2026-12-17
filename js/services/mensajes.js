@@ -7,7 +7,7 @@ import { chips, segmentado, filaInterruptor } from '../ui/components.js';
 import { toast } from '../ui/toast.js';
 import { vibrar } from '../ui/haptics.js';
 import { horaCorta, telefonoBonito } from '../core/format.js';
-import { renderPlantilla, variablesMensaje, waHtml, enlaceWhatsApp, claveRecordatorio, nombreCredito } from '../core/templates.js';
+import { renderPlantilla, variablesMensaje, waHtml, enlaceWhatsApp, claveRecordatorio, nombreCredito, OPCIONES_VIS, opcionesDePlantilla } from '../core/templates.js';
 import * as store from './store.js';
 import { actualizar, traducir } from './api.js';
 
@@ -40,51 +40,105 @@ export function burbujaWA(texto) {
   return h('div.wa-bubble', cuerpo, h('span.wa-meta', horaCorta(Date.now()), icon('dobleCheck')));
 }
 
+/** Guarda las opciones de visibilidad en el crédito (se recuerdan para los próximos envíos). */
+function guardadorVis(credito) {
+  return debounce(async (vis) => {
+    if (!navigator.onLine) return;
+    try {
+      const filas = await actualizar('creditos', { id: credito.id }, { visibilidad: vis });
+      if (filas?.[0]) store.parchear('creditos', filas[0]);
+    } catch (e) { toast(traducir(e).message, { tipo: 'error' }); }
+  }, 500);
+}
+
+/** Interruptores de visibilidad. */
+function listaOpciones(opciones, vis, alCambiar) {
+  return h('div.list', opciones.map((o) => filaInterruptor(o.texto, o.sub, !!vis[o.clave], (v) => alCambiar(o.clave, v))));
+}
+
+/**
+ * Compositor de mensaje: plantilla, vista previa, "Qué incluir" (solo las opciones que cambian algo
+ * en la plantilla elegida) y edición manual para este envío.
+ */
+function compositor({ credito, cliente, clave, claves, cuota, pago, estado }) {
+  let texto = '';
+  let editado = false;
+  const preview = h('div.wa-preview', { 'aria-label': 'Vista previa del mensaje' });
+  const editor = h('textarea.textarea', { rows: 8, 'aria-label': 'Editar mensaje solo para este envío', spellcheck: 'true' });
+  const zonaOpciones = h('div');
+  const avisoEditado = h('div.list-footer', { hidden: true }, 'Editaste el texto a mano: al cambiar una opción se vuelve a armar el mensaje desde la plantilla.');
+  const plantillas = store.datos().plantillas.slice().sort((a, b) => a.orden - b.orden);
+  const ofrecidas = claves ? plantillas.filter((p) => claves.includes(p.clave)) : plantillas;
+  const guardar = guardadorVis(credito);
+
+  const pintar = () => { vaciar(preview); preview.append(burbujaWA(texto || ' ')); };
+  const regenerar = () => {
+    texto = construirMensaje({ clave, credito, cliente, cuota, pago, visibilidad: estado.vis });
+    editor.value = texto;
+    editado = false; avisoEditado.hidden = true;
+    pintar();
+  };
+  const pintarOpciones = () => {
+    vaciar(zonaOpciones);
+    const ops = opcionesDePlantilla(store.plantilla(clave)?.cuerpo ?? '');
+    if (!ops.length) return;
+    zonaOpciones.append(
+      h('div.list-header', { style: { marginTop: '4px' } }, 'Qué incluir en el mensaje'),
+      listaOpciones(ops, estado.vis, (k, v) => {
+        estado.vis = { ...estado.vis, [k]: v };
+        vibrar('seleccion');
+        regenerar();
+        guardar(estado.vis);
+      }),
+      h('div.list-footer', 'Se recuerda para este crédito. Valor prestado, total y saldo también aplican al portal del cliente.'),
+      avisoEditado);
+  };
+  editor.addEventListener('input', debounce(() => { texto = editor.value; editado = true; avisoEditado.hidden = false; pintar(); }, 120));
+
+  const selector = chips(ofrecidas.map((p) => ({ id: p.clave, texto: `${p.emoji ?? ''} ${p.nombre}`.trim() })), clave,
+    (c) => { clave = c; regenerar(); pintarOpciones(); }, { scroll: true, pequenos: true, etiqueta: 'Plantilla' });
+
+  const el = h('div.stack',
+    ofrecidas.length > 1 ? selector : null,
+    preview,
+    zonaOpciones,
+    h('details', h('summary.t-subhead.c-brand', { style: { cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' } }, 'Editar solo para este envío'),
+      h('div.wa-edit', editor, h('div.row.mt-8', h('button.btn.small.ghost', { type: 'button', onclick: () => regenerar() }, icon('deshacer'), 'Volver a la plantilla')))));
+  regenerar();
+  pintarOpciones();
+  return { el, texto: () => texto, refrescar: () => { if (!editado) regenerar(); } };
+}
+
+function botonEnviarWA(cliente, comp, alEnviar) {
+  const b = h('button.btn.whatsapp.block', { type: 'button' }, icon('whatsapp'), 'Enviar por WhatsApp');
+  b.addEventListener('click', () => {
+    const t = comp.texto();
+    if (!t.trim()) { toast('El mensaje está vacío', { tipo: 'aviso' }); return; }
+    vibrar('exito');
+    abrirWhatsApp(cliente.telefono, t);
+    alEnviar?.();
+  });
+  return b;
+}
+
 /**
  * Hoja de envío por WhatsApp.
- * @param {object} op { credito, cliente?, clave, cuota?, pago?, titulo?, claves? (plantillas a ofrecer) }
+ * @param {object} op { credito, cliente?, clave, cuota?, pago?, titulo?, claves? (plantillas a ofrecer), visibilidad? }
  */
 export function abrirEnviarMensaje(op) {
   const credito = op.credito;
   const cliente = op.cliente ?? store.cliente(credito.cliente_id);
-  let clave = op.clave;
-  let texto = '';
-  const preview = h('div.wa-preview', { 'aria-label': 'Vista previa del mensaje' });
-  const editor = h('textarea.textarea', { rows: 8, 'aria-label': 'Editar mensaje solo para este envío', spellcheck: 'true' });
-  const plantillas = store.datos().plantillas.slice().sort((a, b) => a.orden - b.orden);
-  const ofrecidas = op.claves ? plantillas.filter((p) => op.claves.includes(p.clave)) : plantillas;
-
-  const pintar = () => { vaciar(preview); preview.append(burbujaWA(texto)); };
-  const regenerar = () => {
-    texto = construirMensaje({ clave, credito, cliente, cuota: op.cuota, pago: op.pago, visibilidad: op.visibilidad });
-    editor.value = texto;
-    pintar();
-  };
-  editor.addEventListener('input', debounce(() => { texto = editor.value; pintar(); }, 120));
-
-  const selector = chips(ofrecidas.map((p) => ({ id: p.clave, texto: `${p.emoji ?? ''} ${p.nombre}`.trim() })), clave, (c) => { clave = c; regenerar(); }, { scroll: true, pequenos: true, etiqueta: 'Plantilla' });
-  const enviar = h('button.btn.whatsapp.block', { type: 'button' }, icon('whatsapp'), 'Enviar por WhatsApp');
-  enviar.addEventListener('click', () => {
-    if (!texto.trim()) { toast('El mensaje está vacío', { tipo: 'aviso' }); return; }
-    vibrar('exito');
-    abrirWhatsApp(cliente.telefono, texto);
-    hoja.cerrar();
-  });
-
+  const estado = { vis: { ...store.visibilidadDe(credito), ...(op.visibilidad ?? {}) } };
+  const comp = compositor({ credito, cliente, clave: op.clave, claves: op.claves, cuota: op.cuota, pago: op.pago, estado });
   const hoja = abrirHoja({
     titulo: op.titulo ?? 'Enviar por WhatsApp',
     detente: 'completa',
     derecha: op.derechaTexto ? { texto: op.derechaTexto, fn: () => hoja.cerrar() } : undefined,
     contenido: h('div.stack',
       h('div.row', { style: { gap: '8px' } }, icon('whatsapp'), h('span.t-subhead.ink-2', `Para ${cliente.nombre} · ${telefonoBonito(cliente.telefono)}`)),
-      ofrecidas.length > 1 ? selector : null,
-      preview,
-      h('details', h('summary.t-subhead.c-brand', { style: { cursor: 'pointer', minHeight: '44px', display: 'flex', alignItems: 'center' } }, 'Editar solo para este envío'),
-        h('div.wa-edit', editor, h('div.row.mt-8', h('button.btn.small.ghost', { type: 'button', onclick: () => { regenerar(); } }, icon('deshacer'), 'Volver a la plantilla')))),
-    ),
-    pie: enviar,
+      comp.el),
+    pie: botonEnviarWA(cliente, comp, () => hoja.cerrar()),
   });
-  regenerar();
   return hoja;
 }
 
@@ -100,50 +154,23 @@ export function enviarRecordatorio({ credito, cuota, cliente }) {
 }
 
 // ------------------------------------------------------------------
-// Enviar plan de pagos: mensaje o PDF, con opciones de visibilidad
+// Enviar plan de pagos (o bienvenida): mensaje o PDF, con opciones de visibilidad
 // ------------------------------------------------------------------
-const OPCIONES_VIS = [
-  ['mostrar_monto', 'Mostrar valor prestado'],
-  ['mostrar_total', 'Mostrar total a pagar'],
-  ['mostrar_estado', 'Mostrar estado de pagos', 'Las cuotas pagadas aparecen tachadas'],
-  ['mostrar_saldo', 'Mostrar saldo pendiente'],
-  ['mostrar_cliente', 'Mostrar datos del cliente', 'Solo en el PDF'],
-  ['incluir_enlace', 'Incluir enlace al portal'],
-];
-
 export function abrirEnviarPlan(credito, { titulo = 'Enviar plan de pagos', clave = 'plan_pagos' } = {}) {
   const cliente = store.cliente(credito.cliente_id);
-  let vis = store.visibilidadDe(credito);
+  const estado = { vis: store.visibilidadDe(credito) };
   let modo = 'mensaje';
-  const preview = h('div.wa-preview');
-  const pintarMensaje = () => {
-    vaciar(preview);
-    preview.append(burbujaWA(construirMensaje({ clave, credito, cliente, visibilidad: vis })));
-  };
-  const guardarVis = debounce(async () => {
-    try {
-      const filas = await actualizar('creditos', { id: credito.id }, { visibilidad: vis });
-      if (filas?.[0]) store.parchear('creditos', filas[0]);
-    } catch (e) { toast(traducir(e).message, { tipo: 'error' }); }
-  }, 500);
+  const claves = [clave, 'plan_pagos', 'bienvenida_credito'].filter((v, i, a) => a.indexOf(v) === i);
+  const comp = compositor({ credito, cliente, clave, claves, estado });
+  const guardar = guardadorVis(credito);
 
-  const interruptores = h('div.list', OPCIONES_VIS.map(([k, t, sub]) => filaInterruptor(t, sub, !!vis[k], (v) => {
-    vis = { ...vis, [k]: v };
-    pintarMensaje();
-    if (navigator.onLine) guardarVis();
-  })));
-
-  const botonWA = h('button.btn.whatsapp.block', { type: 'button' }, icon('whatsapp'), 'Revisar y enviar por WhatsApp');
-  botonWA.addEventListener('click', () => {
-    hoja.cerrar();
-    setTimeout(() => abrirEnviarMensaje({ credito, cliente, clave, visibilidad: vis, titulo: 'Plan de pagos', claves: [clave, 'plan_pagos', 'bienvenida_credito'].filter((v, i, a) => a.indexOf(v) === i) }), 200);
-  });
+  const botonWA = botonEnviarWA(cliente, comp, () => hoja.cerrar());
   const botonPDF = h('button.btn.block', { type: 'button' }, icon('pdf'), 'Generar y compartir PDF');
   botonPDF.addEventListener('click', async () => {
     botonPDF.disabled = true; botonPDF.classList.add('loading');
     try {
       const { generarPDFPlan, compartirPDF } = await import('./pdf.js');
-      const { blob, nombre } = await generarPDFPlan({ credito, cliente, cuotas: store.cuotasDe(credito.id), visibilidad: vis, ajustes: store.ajustes(), portalUrl: urlPortal(cliente), hoy: store.derivados().hoy });
+      const { blob, nombre } = await generarPDFPlan({ credito, cliente, cuotas: store.cuotasDe(credito.id), visibilidad: estado.vis, ajustes: store.ajustes(), portalUrl: urlPortal(cliente), hoy: store.derivados().hoy });
       await compartirPDF(blob, nombre, `Plan de pagos — ${nombreCredito(credito)}`);
       vibrar('exito');
     } catch (e) {
@@ -153,24 +180,29 @@ export function abrirEnviarPlan(credito, { titulo = 'Enviar plan de pagos', clav
   });
 
   const pie = h('div');
-  const pintarPie = () => { vaciar(pie); pie.append(modo === 'mensaje' ? botonWA : botonPDF); };
   const cuerpoModo = h('div');
   const pintarModo = () => {
-    vaciar(cuerpoModo);
-    if (modo === 'mensaje') { cuerpoModo.append(preview); pintarMensaje(); }
-    else cuerpoModo.append(h('div.callout', icon('pdf'), h('div', 'El PDF lleva tu marca, la tabla de cuotas y las opciones que elijas abajo. Nunca incluye tasas, ganancias ni rendimiento. Se abre el menú de compartir del iPhone para que elijas WhatsApp.')));
-    pintarPie();
+    vaciar(cuerpoModo); vaciar(pie);
+    if (modo === 'mensaje') {
+      comp.refrescar(); // por si cambiaron opciones en el modo PDF
+      cuerpoModo.append(comp.el);
+      pie.append(botonWA);
+      return;
+    }
+    cuerpoModo.append(h('div.stack',
+      h('div.callout', icon('pdf'), h('div', 'El PDF lleva tu marca y la tabla de cuotas con las opciones que elijas abajo. Nunca incluye tasas, ganancias ni rendimiento. Se abre el menú de compartir del iPhone para que elijas WhatsApp.')),
+      h('div.list-header', 'Qué incluir en el PDF'),
+      listaOpciones(OPCIONES_VIS.filter((o) => o.pdf), estado.vis, (k, v) => { estado.vis = { ...estado.vis, [k]: v }; vibrar('seleccion'); guardar(estado.vis); }),
+      h('div.list-footer', 'Se recuerda para este crédito. Valor prestado, total y saldo también aplican al portal del cliente.')));
+    pie.append(botonPDF);
   };
 
   const hoja = abrirHoja({
     titulo, detente: 'completa',
     contenido: h('div.stack',
+      h('div.row', { style: { gap: '8px' } }, icon('whatsapp'), h('span.t-subhead.ink-2', `Para ${cliente.nombre} · ${telefonoBonito(cliente.telefono)}`)),
       segmentado([{ id: 'mensaje', texto: 'Mensaje' }, { id: 'pdf', texto: 'PDF' }], modo, (m) => { modo = m; pintarModo(); }, { etiqueta: 'Formato' }),
-      cuerpoModo,
-      h('div.list-header', { style: { marginTop: '8px' } }, 'Qué ver en el plan'),
-      interruptores,
-      h('div.list-footer', 'Estas opciones también aplican al portal del cliente.'),
-    ),
+      cuerpoModo),
     pie,
   });
   pintarModo();
