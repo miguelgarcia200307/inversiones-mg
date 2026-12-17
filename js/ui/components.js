@@ -23,8 +23,20 @@ const TEXTO_ESTADO = {
   puntual: 'Puntual', regular: 'Regular', riesgoso: 'Riesgoso', nuevo: 'Nuevo',
 };
 export function pill(estado, texto) {
-  const conIcono = { vencida: 'alerta', atraso: 'alerta', riesgoso: 'alerta', pagada: 'check', finalizado: 'check', puntual: 'check', al_dia: 'check' }[estado];
-  return h('span.pill', { class: estado }, conIcono ? icon(conIcono) : null, texto ?? TEXTO_ESTADO[estado] ?? estado);
+  // El color y el punto indican el estado; el texto lo dice (sin depender solo del color)
+  return h('span.pill', { class: estado }, texto ?? TEXTO_ESTADO[estado] ?? estado);
+}
+
+// ---------------- Cifras de dinero ----------------
+/**
+ * Monto con el signo $ reducido (estilo bancario). Devuelve { el, num } para poder animar num.
+ * @param {number} valor
+ */
+export function monto(valor, clase = '') {
+  const n = Math.round(Number(valor) || 0);
+  const num = h('span.n', agrupar(Math.abs(n)));
+  const el = h('span.money', { class: clase, 'aria-label': `${n < 0 ? 'menos ' : ''}${agrupar(Math.abs(n))} pesos` }, n < 0 ? '−' : null, h('span.cur', { 'aria-hidden': 'true' }, '$'), num);
+  return { el, num };
 }
 
 // ---------------- Segmentos ----------------
@@ -214,7 +226,7 @@ export function stepper({ valor = 1, min = 1, max = 1000, onChange, etiqueta = '
 
 // ---------------- Estados vacíos y carga ----------------
 export function vacio({ ilus = 'creditos', titulo, texto, accion } = {}) {
-  return h('div.empty', ilustracion(ilus), h('h2', titulo), texto ? h('p', texto) : null,
+  return h('div.empty.anim-fade-up', ilustracion(ilus), h('h2', titulo), texto ? h('p', texto) : null,
     accion ? h('button.btn', { type: 'button', onclick: accion.fn }, accion.icono ? icon(accion.icono) : null, accion.texto) : null);
 }
 
@@ -225,8 +237,11 @@ export function skeletonLista(n = 5) {
 }
 
 export function skeletonInicio() {
-  return h('div.stack', { 'aria-hidden': 'true', style: { paddingTop: '8px' } },
-    h('div.sk.sk-card'), h('div.grid-2', h('div.sk', { style: { height: '96px', borderRadius: '18px' } }), h('div.sk', { style: { height: '96px', borderRadius: '18px' } })),
+  const circ = () => h('div', { style: { display: 'grid', justifyItems: 'center', gap: '8px' } }, h('div.sk', { style: { width: '54px', height: '54px', borderRadius: '50%' } }), h('div.sk', { style: { width: '42px', height: '10px' } }));
+  return h('div.stack', { 'aria-hidden': 'true', style: { paddingTop: '4px', gap: '18px' } },
+    h('div.sk.sk-card'),
+    h('div.actions-row', circ(), circ(), circ(), circ()),
+    h('div.sk', { style: { height: '92px', borderRadius: '22px' } }),
     skeletonLista(4));
 }
 
@@ -300,7 +315,7 @@ export function encabezado({ titulo, eyebrow, izquierda = [], derecha = [], gran
 }
 
 export function botonNav(nombreIcono, etiqueta, fn, { badge } = {}) {
-  const b = h('button.nav-btn', { type: 'button', 'aria-label': etiqueta, title: etiqueta }, h('span.icon-wrap', icon(nombreIcono), badge ? h('span.dot-badge', String(badge)) : null));
+  const b = h('button.nav-btn.ic', { type: 'button', 'aria-label': etiqueta, title: etiqueta }, h('span.icon-wrap', icon(nombreIcono), badge ? h('span.dot-badge', String(badge)) : null));
   b.addEventListener('click', fn);
   return b;
 }
@@ -439,6 +454,26 @@ export function marcaExito(titulo, texto) {
   const svg = h('svg', { viewBox: '0 0 84 84', class: 'success-mark', 'aria-hidden': 'true' },
     h('circle', { svg: true, cx: 42, cy: 42, r: 38 }), h('path', { svg: true, d: 'M26 43l11 11 21-23' }));
   return h('div.success-wrap', svg, h('h2', titulo), texto ? h('p', texto) : null);
+}
+
+/**
+ * Fila de ajustes con la etiqueta a la izquierda y el control a la derecha (estilo Ajustes de iOS).
+ * El control conserva su nombre accesible por la etiqueta visible.
+ * @returns {HTMLElement & { setError: (msg?:string)=>void }}
+ */
+export function filaCampo(etiqueta, control, { sufijo, col = false } = {}) {
+  const id = control.id || `campo-${++idCampo}`;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName)) { control.id = id; control.removeAttribute('aria-label'); }
+  const err = h('div.fr-error', { role: 'alert', hidden: true });
+  const lab = /^(INPUT|SELECT|TEXTAREA)$/.test(control.tagName) ? h('label', { for: id }, etiqueta) : h('span.fr-label', etiqueta);
+  const f = h('div.field-row', { class: col ? 'col' : '' }, lab, h('div.fr-ctl', control, sufijo ? h('span.suffix-txt', sufijo) : null), err);
+  f.setError = (msg) => {
+    err.textContent = msg ?? '';
+    err.hidden = !msg;
+    f.classList.toggle('has-error', !!msg);
+    control.setAttribute?.('aria-invalid', msg ? 'true' : 'false');
+  };
+  return f;
 }
 
 export function listaKV(pares, { total } = {}) {

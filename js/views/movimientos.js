@@ -10,10 +10,10 @@ import { abrirMovimiento } from './capital.js';
 const TIPOS = {
   aporte: { texto: 'Aporte', icono: 'mas', color: 'var(--brand)' },
   retiro: { texto: 'Retiro', icono: 'menos', color: 'var(--gold-600)' },
-  desembolso: { texto: 'Desembolso', icono: 'subida', color: 'var(--info)' },
-  recaudo: { texto: 'Recaudo', icono: 'efectivo', color: 'var(--success)' },
-  renovacion_entrada: { texto: 'Renovación (entrada)', icono: 'renovar', color: 'var(--gold)' },
-  renovacion_salida: { texto: 'Renovación (salida)', icono: 'renovar', color: 'var(--gold)' },
+  desembolso: { texto: 'Desembolso', icono: 'flecha', color: 'var(--info)' },
+  recaudo: { texto: 'Recaudo', icono: 'efectivo', color: 'var(--success-ink)' },
+  renovacion_entrada: { texto: 'Renovación (entrada)', icono: 'renovar', color: 'var(--gold-600)' },
+  renovacion_salida: { texto: 'Renovación (salida)', icono: 'renovar', color: 'var(--gold-600)' },
   ajuste: { texto: 'Ajuste', icono: 'editar', color: 'var(--ink-2)' },
 };
 const FILTROS = [
@@ -67,7 +67,7 @@ export default async function movimientos({ store, router }) {
     }
     for (const g of meses.values()) {
       const neto = g.items.reduce((s, m) => s + Number(m.valor), 0);
-      cuerpo.append(h('div.list-header', h('span', `${nombreMes(g.m)} ${g.y}`), h('span', { style: { float: 'right', textTransform: 'none' } }, `Neto ${copSigno(neto)}`)),
+      cuerpo.append(h('div.list-header', { style: { display: 'flex', justifyContent: 'space-between' } }, h('span', `${nombreMes(g.m)} ${g.y}`), h('span.num', `Neto ${copSigno(neto)}`)),
         h('div.list', g.items.map((m) => {
           const t = TIPOS[m.tipo] ?? TIPOS.ajuste;
           const cr = m.credito_id ? idx.creditos.get(m.credito_id) : null;
@@ -75,7 +75,7 @@ export default async function movimientos({ store, router }) {
           const manual = ['aporte', 'retiro', 'ajuste'].includes(m.tipo);
           const sub = [fechaCorta(m.fecha), cl?.nombre, m.descripcion].filter(Boolean).join(' · ');
           const contenido = [
-            h('span.lead-icon', { style: { background: t.color } }, icon(t.icono)),
+            h('span.lead-icon.soft', { style: { '--c': t.color } }, icon(t.icono)),
             h('div.grow', h('div.title', t.texto), h('div.sub', sub)),
             h('div.trail', h('span.amount', { class: m.valor > 0 ? 'c-success' : '' }, copSigno(m.valor))),
           ];

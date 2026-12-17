@@ -1,57 +1,70 @@
-/* Inversiones MG — Tokens de diseño. "Banca privada, cálida y precisa". Solo modo claro. */
+/* Inversiones MG — Tokens de diseño. "Banca privada: sobria, precisa, nativa". Solo modo claro. */
 :root {
   color-scheme: light only;
 
-  /* Color */
-  --bg: #F5F3EE;
+  /* Color: neutros fríos-cálidos, superficies planas con filete fino */
+  --bg: #F3F3F0;
   --surface: #FFFFFF;
-  --surface-2: #EFECE5;
-  --surface-3: #E6E2D9;
-  --ink: #121417;
-  --ink-2: #5E636B;
-  --ink-3: #676D74;          /* terciario: oscurecido para cumplir AA (4,5:1) sobre --bg */
-  --placeholder: #9AA0A8;
-  --line: rgba(18, 20, 23, 0.08);
-  --line-strong: rgba(18, 20, 23, 0.14);
+  --surface-2: #ECECE8;      /* rellenos: segmentos, botones neutros */
+  --surface-3: #E2E2DD;
+  --fill: rgba(118, 120, 112, .12);   /* relleno translúcido estilo iOS (buscador, stepper) */
+  --fill-2: rgba(118, 120, 112, .18);
+  --ink: #101513;
+  --ink-2: #5A605C;
+  --ink-3: #676D69;          /* terciario: AA (4,5:1) sobre --bg y blanco */
+  --placeholder: #9A9F9B;
+  --line: rgba(16, 21, 19, 0.075);
+  --line-strong: rgba(16, 21, 19, 0.13);
+  --hairline: 0 0 0 0.5px rgba(16, 21, 19, 0.08);
+
   --brand: #0B6E4F;
   --brand-600: #08583F;
   --brand-700: #064532;
-  --brand-50: #E6F2EC;
-  --brand-100: #CFE6DA;
+  --brand-50: #E7F1EC;
+  --brand-100: #CDE4D8;
   --gold: #B8925A;
   --gold-600: #82602B;       /* dorado para texto (AA sobre blanco y champán) */
-  --gold-50: #F6EFE3;
+  --gold-50: #F5EEE2;
   --success: #1E9E62;
   --success-ink: #137A4A;
-  --success-50: #E4F5EC;
+  --success-50: #E3F3EA;
   --warning: #D98A1C;
-  --warning-ink: #9A5D0B;
-  --warning-50: #FCF1E1;
+  --warning-ink: #95590A;
+  --warning-50: #FBF0DF;
   --danger: #D14343;
   --danger-ink: #B32F2F;
-  --danger-50: #FBEAEA;
+  --danger-50: #FAE9E9;
   --info: #2F6FDB;
-  --info-50: #E8F0FC;
+  --info-ink: #1F57B8;
+  --info-50: #E8EFFB;
+
+  /* Tarjeta principal (patrimonio): verde bosque profundo, casi negro */
+  --card-dark: #0C2A20;
+  --card-dark-2: #123B2D;
+  --on-dark: #F3F6F4;
+  --on-dark-2: rgba(243, 246, 244, .68);
+  --on-dark-gold: #E7C992;
 
   /* Gráficas (validadas: luminosidad, croma, daltonismo y contraste 3:1 sobre blanco) */
   --chart-1: #0A7A55;
   --chart-2: #B7801F;
-  --chart-ref: #C9C4B8;      /* referencia neutra (esperado), no es una serie */
-  --chart-grid: #ECE9E2;
+  --chart-ref: #C9C6BC;      /* referencia neutra (esperado), no es una serie */
+  --chart-grid: #ECECE7;
 
   /* Vidrio */
-  --glass: rgba(250, 249, 246, 0.78);
-  --glass-strong: rgba(255, 255, 255, 0.86);
-  --glass-filter: saturate(180%) blur(20px);
+  --glass: rgba(246, 246, 243, 0.78);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --glass-filter: saturate(180%) blur(22px);
 
-  /* Tipografía */
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Tipografía: la del sistema (SF Pro en iPhone). Cifras tabulares, tracking ajustado */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-rounded: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --t-large: 700 34px/41px var(--font);
-  --t-title1: 700 28px/34px var(--font);
-  --t-title2: 700 22px/28px var(--font);
-  --t-title3: 600 20px/25px var(--font);
+  --t-large: 700 34px/41px var(--font-display);
+  --t-title1: 700 28px/34px var(--font-display);
+  --t-title2: 700 22px/28px var(--font-display);
+  --t-title3: 600 20px/25px var(--font-display);
   --t-headline: 600 17px/22px var(--font);
   --t-body: 400 17px/22px var(--font);
   --t-callout: 400 16px/21px var(--font);
@@ -61,17 +74,19 @@
 
   /* Forma */
   --r-control: 12px;
-  --r-row: 16px;
+  --r-row: 18px;
   --r-card: 22px;
-  --r-sheet: 28px;
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 24px rgba(16, 24, 40, .06);
-  --shadow-2: 0 2px 6px rgba(0, 0, 0, .05), 0 18px 48px rgba(16, 24, 40, .12);
+  --r-sheet: 30px;
+  --shadow-1: 0 0 0 0.5px rgba(16, 21, 19, .06), 0 1px 2px rgba(16, 21, 19, .04);
+  --shadow-2: 0 0 0 0.5px rgba(16, 21, 19, .06), 0 12px 40px rgba(16, 21, 19, .14);
+  --shadow-float: 0 0 0 0.5px rgba(16, 21, 19, .08), 0 8px 28px rgba(16, 21, 19, .12), 0 1px 3px rgba(16, 21, 19, .06);
   --shadow-press: 0 1px 2px rgba(0, 0, 0, .06);
 
   /* Movimiento */
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --spring-soft: cubic-bezier(0.25, 1.25, 0.5, 1);
   --d-fast: 180ms;
   --d-mid: 280ms;
   --d-slow: 420ms;
@@ -79,12 +94,13 @@
   /* Espacio */
   --pad: 16px;
   --pad-lg: 20px;
-  --tabbar-h: 56px;
-  --navbar-h: 44px;
+  --tabbar-h: 62px;
+  --tabbar-gap: 10px;
+  --navbar-h: 52px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --content-max: 1200px;
-  --sidebar-w: 248px;
+  --sidebar-w: 256px;
 }

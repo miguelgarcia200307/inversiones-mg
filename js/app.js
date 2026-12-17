@@ -81,22 +81,24 @@ const TABS = [
 
 function construirCarcasa() {
   const stage = h('main.stage', { id: 'stage' });
-  const tabbar = h('nav.tabbar', { 'aria-label': 'Secciones' }, TABS.map((t) => {
-    if (t.id === 'nuevo') {
-      return h('button.tab.tab-plus', { type: 'button', 'aria-label': 'Nuevo: crédito, pago, cliente o aporte', onclick: () => { vibrar('toque'); abrirMenuNuevo(); } },
-        h('span.plus', icon('mas')));
-    }
-    return h('button.tab', { type: 'button', dataset: { tab: t.id }, onclick: () => irTab(t.id) }, icon(t.icono), h('span', t.texto));
-  }));
+  // Ícono doble: contorno en reposo, relleno cuando la pestaña está activa (como en iOS)
+  const iconoTab = (nombre) => [icon(nombre, 'i-off'), icon(`${nombre}F`, 'i-on')];
+  const tabs = TABS.filter((t) => t.id !== 'nuevo');
+  const tabbar = h('nav.tabbar', { 'aria-label': 'Secciones' },
+    h('div.tab-capsule', tabs.map((t) => h('button.tab', { type: 'button', dataset: { tab: t.id }, onclick: () => irTab(t.id) }, iconoTab(t.icono), h('span', t.texto)))),
+    h('button.tab-fab', { type: 'button', 'aria-label': 'Nuevo: crédito, pago, cliente o aporte', onclick: () => { vibrar('toque'); abrirMenuNuevo(); } }, icon('mas')));
+  const link = (id, texto, ic, fn, rellenable = false) => h('button.side-link', { type: 'button', dataset: { tab: id }, onclick: fn },
+    rellenable ? iconoTab(ic) : icon(ic), h('span', texto));
   const sidebar = h('aside.sidebar', { 'aria-label': 'Navegación' },
-    h('div.brand-lockup', h('img', { src: './assets/logo-mark.svg', alt: '', width: 36, height: 36 }), h('span', 'Inversiones MG')),
-    h('button.btn.side-new', { type: 'button', onclick: abrirMenuNuevo }, icon('mas'), 'Nuevo'),
-    TABS.filter((t) => t.id !== 'nuevo').map((t) => h('button.side-link', { type: 'button', dataset: { tab: t.id }, onclick: () => irTab(t.id) }, icon(t.icono), t.texto)),
-    h('button.side-link', { type: 'button', dataset: { tab: 'creditos' }, onclick: () => router.navegar('#/creditos') }, icon('maleta'), 'Mis créditos'),
-    h('button.side-link', { type: 'button', dataset: { tab: 'plantillas' }, onclick: () => router.navegar('#/plantillas') }, icon('plantilla'), 'Plantillas'),
+    h('div.brand-lockup', h('img', { src: './assets/logo-mark.svg', alt: '', width: 34, height: 34 }), h('span', 'Inversiones MG', h('small', 'Gestión de cartera'))),
+    h('button.btn.small.side-new', { type: 'button', onclick: abrirMenuNuevo }, icon('mas'), 'Nuevo'),
+    tabs.map((t) => link(t.id, t.texto, t.icono, () => irTab(t.id), true)),
+    h('div.side-label', 'Herramientas'),
+    link('creditos', 'Mis créditos', 'maleta', () => router.navegar('#/creditos')),
+    link('plantillas', 'Plantillas', 'plantilla', () => router.navegar('#/plantillas')),
     h('div.spacer'),
-    h('button.side-link', { type: 'button', dataset: { tab: 'notificaciones' }, onclick: () => router.navegar('#/notificaciones') }, icon('campana'), 'Notificaciones'),
-    h('button.side-link', { type: 'button', dataset: { tab: 'ajustes' }, onclick: () => router.navegar('#/ajustes') }, icon('ajustes'), 'Ajustes'),
+    link('notificaciones', 'Notificaciones', 'campana', () => router.navegar('#/notificaciones')),
+    link('ajustes', 'Ajustes', 'ajustes', () => router.navegar('#/ajustes')),
   );
   vaciar(app);
   app.append(h('div.shell', sidebar, stage), tabbar);
@@ -131,14 +133,14 @@ export function abrirMenuNuevo() {
     onclick: () => { if (sinRed) { accion(''); return; } hoja.cerrar(); setTimeout(fn, 120); },
   }, h('span.lead-icon', { style: { background: fondo, color } }, icon(ic)), h('div', h('div.title', titulo), h('div.sub', sub)));
   const hoja = abrirHoja({
-    titulo: 'Nuevo',
-    contenido: h('div.menu-list.stagger',
+    titulo: 'Crear',
+    contenido: h('div.stack',
       sinRed ? h('div.callout.warning', icon('sinConexion'), h('div', 'Sin conexión. Puedes consultar tus datos, pero para crear o registrar algo necesitas internet.')) : null,
-      opcion('maleta', 'var(--brand)', 'var(--brand-50)', 'Nuevo crédito', 'Plan de pagos y rentabilidad en vivo', () => accion('nuevo-credito')),
-      opcion('efectivo', 'var(--success-ink)', 'var(--success-50)', 'Registrar pago', 'Completo, parcial o de varias cuotas', () => accion('registrar-pago')),
-      opcion('usuarioMas', 'var(--info)', 'var(--info-50)', 'Nuevo cliente', 'Nombre, teléfono, documento y dirección', () => accion('nuevo-cliente')),
-      opcion('banco', 'var(--gold-600)', 'var(--gold-50)', 'Aporte de capital', 'Dinero que destinas a prestar', () => accion('aporte')),
-    ),
+      h('div.menu-list.stagger',
+      opcion('maleta', '#fff', 'var(--brand)', 'Nuevo crédito', 'Plan de pagos y rentabilidad en vivo', () => accion('nuevo-credito')),
+      opcion('efectivo', '#fff', 'var(--success)', 'Registrar pago', 'Completo, parcial o de varias cuotas', () => accion('registrar-pago')),
+      opcion('usuarioMas', '#fff', 'var(--info)', 'Nuevo cliente', 'Nombre, teléfono, documento y dirección', () => accion('nuevo-cliente')),
+      opcion('banco', '#fff', 'var(--gold-600)', 'Aporte de capital', 'Dinero que destinas a prestar', () => accion('aporte')))),
   });
 }
 

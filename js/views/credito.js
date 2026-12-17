@@ -3,7 +3,7 @@ import { h, vaciar } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { abrirHoja, hojaInfo } from '../ui/sheet.js';
 import {
-  pill, segmentado, anillo, barra, listaKV, vacio, botonNav, filaInterruptor, stepper, inputDinero, campo, contador, campoNombreCredito,
+  pill, segmentado, anillo, barra, listaKV, vacio, botonNav, filaInterruptor, stepper, inputDinero, campo, contador, campoNombreCredito, monto,
 } from '../ui/components.js';
 import { apiladasCuotas, linea } from '../ui/chart.js';
 import { confirmar, alerta } from '../ui/dialog.js';
@@ -52,8 +52,8 @@ export default async function credito({ store, router, params }) {
   function menuMas() {
     const cr = store.credito(id);
     if (!cr) return;
-    const op = (ic, titulo, sub, fn, color = 'var(--brand)', fondo = 'var(--brand-50)') => h('button.menu-btn', { type: 'button', onclick: () => { hoja.cerrar(); setTimeout(fn, 160); } },
-      h('span.lead-icon', { style: { background: fondo, color } }, icon(ic)), h('div', h('div.title', titulo), sub ? h('div.sub', sub) : null));
+    const op = (ic, titulo, sub, fn, color = 'var(--brand)') => h('button.menu-btn', { type: 'button', class: color === 'var(--danger)' ? 'destructive' : '', onclick: () => { hoja.cerrar(); setTimeout(fn, 160); } },
+      h('span.lead-icon.soft', { style: { '--c': color } }, icon(ic)), h('div', h('div.title', titulo), sub ? h('div.sub', sub) : null));
     const items = [];
     if (cr.estado === 'activo') {
       items.push(op('efectivo', 'Registrar pago', 'Completo, parcial o de varias cuotas', pagar, 'var(--success-ink)', 'var(--success-50)'));
@@ -246,25 +246,28 @@ export default async function credito({ store, router, params }) {
     // ---------- Encabezado ----------
     const accion = (ic, texto, fn, clase = '') => h('button.action', { type: 'button', class: clase, onclick: fn }, h('span.circle', icon(ic)), h('span.lbl', texto));
     const acciones = [];
-    if (cr.estado === 'activo' || cr.estado === 'castigado') acciones.push(accion('efectivo', cr.estado === 'castigado' ? 'Recuperar' : 'Pagar', pagar));
+    if (cr.estado === 'activo' || cr.estado === 'castigado') acciones.push(accion('efectivo', cr.estado === 'castigado' ? 'Recuperar' : 'Pagar', pagar, 'primary'));
     acciones.push(accion('enviar', 'Enviar plan', enviarPlan));
     if (cr.estado === 'activo') acciones.push(accion('whatsapp', 'Recordar', recordatorio, 'wa'), accion('renovar', 'Renovar', renovar));
     acciones.push(accion('mas3', 'Más', menuMas));
 
-    v.inner.append(h('div.card', { style: { marginTop: '8px' } },
-      h('div.row', { style: { alignItems: 'center' } },
-        anillo(e.cuotasTotales ? e.cuotasPagadas / e.cuotasTotales : 0, `${e.cuotasPagadas}/${e.cuotasTotales}`, 'cuotas'),
+    const vigente = cr.estado === 'activo' || cr.estado === 'castigado';
+    const saldo = monto(vigente ? e.saldoPendiente : e.cobrado);
+    v.inner.append(h('div.card.credito-head', { style: { marginTop: '6px' } },
+      h('div.row', { style: { alignItems: 'center', gap: '16px' } },
+        anillo(e.cuotasTotales ? e.cuotasPagadas / e.cuotasTotales : 0, `${e.cuotasPagadas}/${e.cuotasTotales}`, 'cuotas', { tam: 80, grosor: 7 }),
         h('div.grow', { style: { minWidth: 0 } },
           h('div.row', { style: { gap: '6px', flexWrap: 'wrap' } }, pill(cr.estado), e.vencidas && cr.estado === 'activo' ? pill('vencida', plural(e.vencidas, 'vencida', 'vencidas')) : null),
-          h('button.link-like.t-headline', { type: 'button', style: { background: 'none', border: 0, padding: '6px 0 0', cursor: 'pointer', textAlign: 'left', color: 'var(--ink)', minHeight: '32px', display: 'flex', alignItems: 'center', gap: '4px' }, onclick: () => cl && router.navegar(`#/clientes/${cl.id}`) }, cl?.nombre ?? 'Cliente', icon('chevron')),
-          h('div.t-footnote.ink-2', `${cop(cr.valor_cuota)} ${FREC[cr.frecuencia]?.nombre.toLowerCase()} · ${cr.num_cuotas} cuotas`),
-          h('button.btn.small.plain', { type: 'button', style: { padding: '0', minHeight: '32px', gap: '4px' }, onclick: cambiarNombre },
-            icon('editar'), cr.titulo ? 'Cambiar nombre' : 'Ponerle nombre'))),
+          h('div.ch-title',
+            h('h2', nombreCredito(cr)),
+            h('button.ch-edit', { type: 'button', 'aria-label': cr.titulo ? 'Cambiar nombre del crédito' : 'Ponerle nombre al crédito', title: 'Nombre del crédito', onclick: cambiarNombre }, icon('editar'))),
+          h('button.link-like.ch-cliente', { type: 'button', onclick: () => cl && router.navegar(`#/clientes/${cl.id}`) }, cl?.nombre ?? 'Cliente', icon('chevron')),
+          h('div.t-footnote.ink-3', `${cop(cr.valor_cuota)} ${FREC[cr.frecuencia]?.nombre.toLowerCase()} · ${cr.num_cuotas} cuotas · ${cr.codigo}`))),
       h('div.divider'),
       h('div.grid-2',
-        h('div', h('div.t-footnote.ink-2', cr.estado === 'activo' || cr.estado === 'castigado' ? 'Saldo por cobrar' : 'Total cobrado'), h('div.t-title3.num', cop(cr.estado === 'activo' || cr.estado === 'castigado' ? e.saldoPendiente : e.cobrado))),
-        h('div', h('div.t-footnote.ink-2', 'Capital recuperado'), h('div.t-title3.num', cop(e.capitalRecuperado)), h('div.mt-8', barra(e.avanceCapital, { dorada: true, fina: true, etiqueta: 'Capital recuperado' })))),
-      e.moraPendiente > 0 ? h('div.callout.danger.mt-12', icon('alerta'), h('div', `Mora pendiente: ${cop(e.moraPendiente)}. Total vencido hoy: ${cop(e.totalHoy)}.`)) : null,
+        h('div', h('div.t-footnote.ink-2', vigente ? 'Saldo por cobrar' : 'Total cobrado'), h('div.ch-num', saldo.el)),
+        h('div', h('div.t-footnote.ink-2', 'Capital recuperado'), h('div.ch-num', monto(e.capitalRecuperado).el), h('div.mt-8', barra(e.avanceCapital, { dorada: true, fina: true, etiqueta: 'Capital recuperado' })))),
+      e.moraPendiente > 0 ? h('div.callout.danger.mt-16', icon('alerta'), h('div', h('strong', `Mora pendiente: ${cop(e.moraPendiente)}. `), `Total vencido hoy: ${cop(e.totalHoy)}.`)) : null,
     ));
     v.inner.append(h('div.actions-row.mt-16', acciones));
 

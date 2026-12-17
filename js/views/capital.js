@@ -2,11 +2,11 @@
 import { h, vaciar } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { abrirHoja, hojaInfo } from '../ui/sheet.js';
-import { contador, segmentado, inputDinero, campo, barra, filaInterruptor, pullToRefresh, skeletonInicio, botonNav } from '../ui/components.js';
+import { contador, segmentado, inputDinero, campo, barra, filaInterruptor, pullToRefresh, skeletonInicio, botonNav, monto } from '../ui/components.js';
 import { dona, columnasMes, linea, horizontales } from '../ui/chart.js';
 import { confirmar } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
-import { cop, pct, decimal, nombreMes, fechaCorta, plural } from '../core/format.js';
+import { cop, pct, decimal, nombreMes, fechaCorta, plural, agrupar } from '../core/format.js';
 import { recaudoMensual, seriePatrimonio, proyeccionEntradas, tirPortafolio, rentabilidadGlobal, rangoMes, gananciaEnRango } from '../core/calc.js';
 import * as store from '../services/store.js';
 import { insertar, actualizar, eliminar, ejecutar, traducir } from '../services/api.js';
@@ -88,12 +88,16 @@ export default async function capital({ router }) {
     const aj = store.ajustes();
 
     // ---------- Patrimonio ----------
-    const big = h('div.big');
-    v.inner.append(h('div.hero', h('div.label', 'Patrimonio total'), big,
+    const patM = monto(r.patrimonio);
+    const big = patM.num;
+    const meta = Number(aj.capital_objetivo) > 0 ? r.patrimonio / Number(aj.capital_objetivo) : null;
+    v.inner.append(h('div.hero',
+      h('div.hero-top', h('div.label', 'Patrimonio total'), meta !== null ? h('span.hero-tag', icon('bandera'), `Meta ${pct(Math.min(meta, 9.99), 0)}`) : null),
+      h('div.big', patM.el),
       h('div.hero-grid',
         h('div', h('div.v', cop(r.aportadoNeto)), h('div.k', 'Capital aportado neto')),
         h('div', h('div.v.gold', cop(r.gananciaRealizada)), h('div.k', 'Ganancia realizada')))));
-    if (!animado) { contador(big, r.patrimonio, (n) => cop(Math.round(n))); animado = true; } else big.textContent = cop(r.patrimonio);
+    if (!animado) { contador(big, r.patrimonio, (n) => agrupar(Math.round(n))); animado = true; } else big.textContent = agrupar(Math.round(r.patrimonio));
 
     v.inner.append(h('div.btn-row.mt-16',
       h('button.btn', { type: 'button', onclick: () => !sinRed() && abrirMovimiento('aporte') }, icon('mas'), 'Aporte'),
@@ -163,7 +167,7 @@ export default async function capital({ router }) {
         : h('p.t-subhead.ink-2', 'La línea aparece cuando tengas al menos dos meses de historial.')))));
 
     v.inner.append(seccion('Movimientos', h('button.list-item', { type: 'button', style: { borderRadius: 'var(--r-row)', boxShadow: 'var(--shadow-1)' }, onclick: () => router.navegar('#/capital/movimientos') },
-      h('span.lead-icon', { style: { background: 'var(--gold)' } }, icon('billetera')),
+      h('span.lead-icon.soft', { style: { '--c': 'var(--gold-600)' } }, icon('billetera')),
       h('div.grow', h('div.title', 'Historial de movimientos'), h('div.sub', `${datos.movimientos.length} movimientos · aportes, retiros, desembolsos y recaudos`)),
       icon('chevron', 'chev'))));
     v.inner.append(h('p.t-caption.ink-3.center.mt-24', `Patrimonio = aportado neto ${cop(r.aportadoNeto)} + ganancia realizada ${cop(r.gananciaRealizada)}${r.ajustes ? ` + ajustes ${cop(r.ajustes)}` : ''} − pérdidas ${cop(r.perdidas)}. ${decimal(rg.dias, 0)} días de operación.`));

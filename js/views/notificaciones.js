@@ -9,7 +9,7 @@ import { traducir } from '../services/api.js';
 import { crearVista } from './_vista.js';
 
 const ICONO = { resumen: 'destello', previo: 'campana', vence_hoy: 'calendario', atraso: 'alerta', por_finalizar: 'bandera', cierre: 'reloj', prueba: 'check' };
-const COLOR = { resumen: 'var(--gold)', previo: 'var(--info)', vence_hoy: 'var(--warning)', atraso: 'var(--danger)', por_finalizar: 'var(--brand)', cierre: 'var(--ink-2)', prueba: 'var(--success)' };
+const COLOR = { resumen: 'var(--gold-600)', previo: 'var(--info)', vence_hoy: 'var(--warning-ink)', atraso: 'var(--danger)', por_finalizar: 'var(--brand)', cierre: 'var(--ink-2)', prueba: 'var(--success-ink)' };
 
 export default async function notificaciones({ store, router }) {
   const marcarTodo = botonNav('dobleCheck', 'Marcar todo como leído', () => marcarLeidas());
@@ -52,9 +52,9 @@ export default async function notificaciones({ store, router }) {
       const rel = relativa(dia, hoy);
       const titulo = rel === 'hoy' ? 'Hoy' : rel === 'ayer' ? 'Ayer' : fechaCorta(dia);
       v.inner.append(h('div.list-header', titulo), h('div.list', arr.map((n) => h('button.list-item.notif-item', { type: 'button', class: n.leida ? '' : 'unread', onclick: () => abrir(n), 'aria-label': `${n.leida ? '' : 'No leída. '}${n.titulo}. ${n.cuerpo}` },
-        h('span.lead-icon', { style: { background: COLOR[n.tipo] ?? 'var(--brand)' } }, icon(ICONO[n.tipo] ?? 'campana')),
+        h('span.lead-icon.soft', { style: { '--c': COLOR[n.tipo] ?? 'var(--brand)' } }, icon(ICONO[n.tipo] ?? 'campana')),
         h('div.grow', h('div.title.wrap', n.titulo), h('div.sub', { style: { whiteSpace: 'normal' } }, n.cuerpo)),
-        h('div.trail', h('span.t-caption.ink-2', horaCorta(n.enviado_at)))))));
+        h('div.trail', { style: { alignSelf: 'flex-start', paddingTop: '2px' } }, h('span.status', horaCorta(n.enviado_at)))))));
     }
     v.inner.append(h('div.section-foot', 'Se guardan las 300 notificaciones más recientes.'));
   }

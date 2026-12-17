@@ -1,7 +1,7 @@
 // Clientes: búsqueda, índice alfabético y estado general (al día, con atraso, sin créditos activos).
 import { h, vaciar, debounce } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { avatar, pill, vacio, botonNav, pullToRefresh, skeletonLista } from '../ui/components.js';
+import { avatar, vacio, botonNav, pullToRefresh, skeletonLista } from '../ui/components.js';
 import { vibrar } from '../ui/haptics.js';
 import { cop, coincide, sinTildes, telefonoBonito, plural } from '../core/format.js';
 import { crearVista } from './_vista.js';
@@ -35,7 +35,7 @@ export default async function clientes({ store, router }) {
   function pintarFiltros(conteo) {
     vaciar(filtros);
     for (const [id, texto] of [['todos', 'Todos'], ['atraso', 'Con atraso'], ['al_dia', 'Al día'], ['sin_creditos', 'Sin créditos activos']]) {
-      const b = h('button.chip.small', { type: 'button', 'aria-pressed': String(filtro === id) }, `${texto}${conteo[id] !== undefined ? ` · ${conteo[id]}` : ''}`);
+      const b = h('button.chip.small', { type: 'button', 'aria-pressed': String(filtro === id) }, texto, conteo[id] !== undefined ? h('span.ct', String(conteo[id])) : null);
       b.addEventListener('click', () => { filtro = id; vibrar('seleccion'); pintar(); });
       filtros.append(b);
     }
@@ -75,13 +75,13 @@ export default async function clientes({ store, router }) {
       cuerpo.append(h('div.alpha-section', { id: ancla }, l),
         h('div.list', arr.map(({ c, r }) => {
           const e = r.exposicion;
-          const sub = r.estadoGeneral === 'sin_creditos'
-            ? telefonoBonito(c.telefono)
-            : `${plural(e.activos, 'crédito activo', 'créditos activos')} · debe ${cop(e.saldoPorCobrar)}`;
+          const sinCred = r.estadoGeneral === 'sin_creditos';
+          const sub = sinCred ? telefonoBonito(c.telefono) : plural(e.activos, 'crédito activo', 'créditos activos');
+          const [estado, tono] = { atraso: ['Con atraso', 'danger'], al_dia: ['Al día', 'success'], sin_creditos: ['Sin créditos', ''] }[r.estadoGeneral] ?? ['', ''];
           return h('button.list-item.has-avatar', { type: 'button', onclick: () => router.navegar(`#/clientes/${c.id}`) },
             avatar(c.nombre, c.id),
             h('div.grow', h('div.title', c.nombre), h('div.sub', sub)),
-            h('div.trail', pill(r.estadoGeneral)),
+            h('div.trail', sinCred ? null : h('span.amount', cop(e.saldoPorCobrar)), h('span.status', { class: tono }, estado)),
             icon('chevron', 'chev'));
         })));
     }

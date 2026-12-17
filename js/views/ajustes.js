@@ -3,7 +3,7 @@
 import { h, vaciar, conCarga } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { abrirHoja, hojaInfo } from '../ui/sheet.js';
-import { campo, filaInterruptor, inputDinero, inputTelefono, chips, segmentado, stepper } from '../ui/components.js';
+import { campo, filaCampo, filaInterruptor, inputDinero, inputTelefono, chips, segmentado, stepper } from '../ui/components.js';
 import { confirmar, alerta } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { vibrar } from '../ui/haptics.js';
@@ -122,15 +122,22 @@ export default async function ajustes({ store, router }) {
     const scroll = v.el.scrollTop;
     vaciar(v.inner);
 
+    // ---------- Perfil ----------
+    const correoPerfil = String(usuario?.email ?? '');
+    const usuarioPerfil = correoPerfil.endsWith(`@${LOGIN_DOMAIN}`) ? correoPerfil.slice(0, -(LOGIN_DOMAIN.length + 1)) : correoPerfil;
+    v.inner.append(h('div.profile-card.mt-8',
+      h('img.p-mark', { src: './assets/logo-mark.svg', alt: '', width: 56, height: 56 }),
+      h('div.grow', h('div.t1', aj.nombre_negocio || 'Inversiones MG'), h('div.t2', usuarioPerfil ? `Sesión: ${usuarioPerfil}` : 'Tu negocio'))));
+
     // ---------- Negocio ----------
-    const nombre = h('input.input', { type: 'text', maxlength: 80, value: aj.nombre_negocio ?? '', autocomplete: 'organization', enterkeyhint: 'done' });
+    const nombre = h('input.input', { type: 'text', maxlength: 80, value: aj.nombre_negocio ?? '', autocomplete: 'organization', enterkeyhint: 'done', placeholder: 'Nombre' });
     nombre.addEventListener('change', () => {
       const n = nombre.value.trim();
       if (!n) { nombre.value = aj.nombre_negocio; toast('El nombre no puede quedar vacío', { tipo: 'aviso' }); return; }
       guardar({ nombre_negocio: n });
     });
     const tel = inputTelefono({ valor: aj.telefono_negocio ?? '' });
-    const fTel = campo('WhatsApp del negocio', tel, { ayuda: 'Aparece en los mensajes, el PDF y el botón del portal.' });
+    const fTel = filaCampo('WhatsApp', tel);
     tel.addEventListener('change', () => {
       if (!tel.value.trim()) { guardar({ telefono_negocio: null }); fTel.setError(null); return; }
       const n = normalizarTelefono(tel.value);
@@ -138,7 +145,8 @@ export default async function ajustes({ store, router }) {
       fTel.setError(null);
       guardar({ telefono_negocio: n });
     });
-    v.inner.append(seccion('Perfil del negocio', h('div.stack', campo('Nombre del negocio', nombre), fTel)));
+    v.inner.append(seccion('Negocio', h('div.list', filaCampo('Nombre', nombre), fTel),
+      { pie: 'El WhatsApp aparece en los mensajes, el PDF y el botón del portal.' }));
 
     // ---------- Capital ----------
     const objetivo = inputDinero({ valor: aj.capital_objetivo, placeholder: 'Sin objetivo', etiqueta: 'Capital objetivo' });
@@ -146,20 +154,21 @@ export default async function ajustes({ store, router }) {
     const reinv = filaInterruptor('Reinvertir ganancias', 'Las ganancias cobradas cuentan como disponibles para prestar', !!aj.reinvertir_ganancias, async (val) => {
       if (!(await guardar({ reinvertir_ganancias: val }))) reinv.input.checked = !val;
     });
-    v.inner.append(seccion('Capital', h('div.stack', campo('Capital objetivo', objetivo, { ayuda: 'Meta de patrimonio; verás tu avance en la pestaña Capital.' }), h('div.list', reinv))));
+    v.inner.append(seccion('Capital', h('div.list', filaCampo('Meta de patrimonio', objetivo), reinv),
+      { pie: 'Verás el avance hacia tu meta en la pestaña Capital.' }));
 
     // ---------- Créditos por defecto ----------
-    const redondeo = chips([1000, 5000, 10000, 500, 100].map((n) => ({ id: String(n), texto: cop(n) })), String(aj.redondeo_cuota), (val) => guardar({ redondeo_cuota: Number(val) }), { scroll: true, pequenos: true, etiqueta: 'Redondeo de la cuota' });
-    const moraZona = h('div');
+    const redondeo = chips([100, 500, 1000, 5000, 10000].map((n) => ({ id: String(n), texto: cop(n) })), String(aj.redondeo_cuota), (val) => guardar({ redondeo_cuota: Number(val) }), { scroll: true, pequenos: true, etiqueta: 'Redondeo de la cuota' });
+    const moraZona = h('div.list');
     const pintarMora = () => {
       const a = store.ajustes();
       vaciar(moraZona);
-      const act = filaInterruptor('Cobrar mora por defecto', 'Se aplica a los créditos nuevos', !!a.mora_activa_def, async (val) => { if (await guardar({ mora_activa_def: val }, { silencioso: true })) pintarMora(); else act.input.checked = !val; });
-      moraZona.append(h('div.list', act));
+      const act = filaInterruptor('Cobrar mora', 'Se propone al crear cada crédito', !!a.mora_activa_def, async (val) => { if (await guardar({ mora_activa_def: val }, { silencioso: true })) pintarMora(); else act.input.checked = !val; });
+      moraZona.append(act);
       if (!a.mora_activa_def) return;
       const valor = a.mora_tipo_def === 'fijo'
         ? inputDinero({ valor: a.mora_valor_def, etiqueta: 'Pesos por día' })
-        : Object.assign(h('input.input.num', { type: 'text', inputmode: 'decimal', 'aria-label': 'Porcentaje diario' }), { value: decimal(Number(a.mora_valor_def), 4).replace(/\./g, '') });
+        : Object.assign(h('input.input.num', { type: 'text', inputmode: 'decimal', placeholder: '0' }), { value: decimal(Number(a.mora_valor_def), 4).replace(/\./g, '') });
       valor.addEventListener('change', () => {
         const n = a.mora_tipo_def === 'fijo' ? valor.getValor() : parseDecimal(valor.value);
         if (!(n > 0)) { toast('Escribe un valor mayor que cero', { tipo: 'aviso' }); return; }
@@ -167,30 +176,29 @@ export default async function ajustes({ store, router }) {
       });
       const tope = inputDinero({ valor: a.mora_tope_def ?? 0, placeholder: 'Sin tope', etiqueta: 'Tope por cuota' });
       tope.addEventListener('change', () => guardar({ mora_tope_def: tope.getValor() || null }));
-      moraZona.append(h('div.stack.mt-12',
-        h('div.grid-2',
-          h('div.field', h('span.field-label', 'Días de gracia'), stepper({ valor: a.mora_dias_gracia_def, min: 0, max: 365, etiqueta: 'Días de gracia', onChange: debounceGuardar('mora_dias_gracia_def') })),
-          h('div.field', h('span.field-label', 'Tipo'), segmentado([{ id: 'fijo', texto: '$ / día' }, { id: 'porcentaje', texto: '% / día' }], a.mora_tipo_def, async (t) => {
-            if (await guardar({ mora_tipo_def: t, mora_valor_def: t === 'fijo' ? 5000 : 1 }, { silencioso: true })) pintarMora();
-          }, { etiqueta: 'Tipo de mora' }))),
-        a.mora_tipo_def === 'fijo' ? campo('Pesos por día de atraso', valor) : h('div.field', h('span.field-label', '% diario sobre el saldo de la cuota'), h('div.input-group', valor, h('span.suffix', '%'))),
-        campo('Tope por cuota (opcional)', tope)));
+      moraZona.append(
+        filaCampo('Tipo', segmentado([{ id: 'fijo', texto: '$ / día' }, { id: 'porcentaje', texto: '% / día' }], a.mora_tipo_def, async (t) => {
+          if (await guardar({ mora_tipo_def: t, mora_valor_def: t === 'fijo' ? 5000 : 1 }, { silencioso: true })) pintarMora();
+        }, { etiqueta: 'Tipo de mora' })),
+        a.mora_tipo_def === 'fijo' ? filaCampo('Por día de atraso', valor) : filaCampo('% diario', valor, { sufijo: '%' }),
+        filaCampo('Días de gracia', stepper({ valor: a.mora_dias_gracia_def, min: 0, max: 365, etiqueta: 'Días de gracia', onChange: debounceGuardar('mora_dias_gracia_def') })),
+        filaCampo('Tope por cuota', tope));
     };
     pintarMora();
     v.inner.append(seccion('Créditos nuevos', h('div.stack',
-      h('div.field', h('span.field-label', 'Redondeo de la cuota (modo "Defino la tasa")'), redondeo),
+      h('div.list', h('div.field-row.col', h('span.fr-label', 'Redondeo de la cuota'), redondeo,
+        h('div.t-footnote.ink-3', { style: { marginTop: '-2px' } }, 'Se usa cuando defines el crédito por tasa.'))),
       moraZona), { pie: 'Estos valores se proponen al crear un crédito; en cada crédito puedes cambiarlos.' }));
 
     // ---------- Tasa de referencia ----------
-    const ref = h('input.input.num', { type: 'text', inputmode: 'decimal', value: decimal(Number(aj.tasa_referencia_ea), 4).replace(/\./g, ''), 'aria-label': 'Tasa de referencia efectiva anual' });
+    const ref = h('input.input.num', { type: 'text', inputmode: 'decimal', value: decimal(Number(aj.tasa_referencia_ea), 4).replace(/\./g, ''), placeholder: '0' });
     ref.addEventListener('change', () => {
       const n = parseDecimal(ref.value);
       if (!(n >= 0 && n <= 1000)) { toast('Escribe una tasa entre 0 y 1000 %', { tipo: 'aviso' }); return; }
       guardar({ tasa_referencia_ea: n });
     });
-    v.inner.append(seccion('Tasa de referencia', h('div.field',
-      h('div.row', { style: { gap: '6px' } }, h('label.field-label', { for: 'tasa-ref' }, 'Tasa efectiva anual (EA) para comparar'), info('Tasa de referencia', 'Es la rentabilidad de una inversión alternativa, por ejemplo un CDT. Se usa para mostrarte cuánto más rinde cada crédito. Nunca se muestra a tus clientes.')),
-      h('div.input-group', Object.assign(ref, { id: 'tasa-ref' }), h('span.suffix', '% EA')))));
+    v.inner.append(seccion('Tasa de referencia', h('div.list', filaCampo('Tasa EA', ref, { sufijo: '%' })),
+      { pie: 'Rentabilidad de una inversión alternativa (por ejemplo, un CDT) para mostrarte cuánto más rinde cada crédito. Tus clientes nunca la ven.' }));
 
     // ---------- Notificaciones ----------
     v.inner.append(seccionNotificaciones(aj));
@@ -211,7 +219,7 @@ export default async function ajustes({ store, router }) {
 
     // ---------- Plantillas ----------
     v.inner.append(seccion('Mensajes', h('div.list', h('button.list-item', { type: 'button', onclick: () => router.navegar('#/plantillas') },
-      h('span.lead-icon', { style: { background: '#1FA855' } }, icon('whatsapp')), h('div.grow', h('div.title', 'Plantillas de WhatsApp'), h('div.sub', 'Edita los mensajes y crea los tuyos')), icon('chevron', 'chev')))));
+      h('span.lead-icon', { style: { background: '#15803D' } }, icon('whatsapp')), h('div.grow', h('div.title', 'Plantillas de WhatsApp'), h('div.sub', 'Edita los mensajes y crea los tuyos')), icon('chevron', 'chev')))));
 
     // ---------- Cuenta ----------
     const correoCuenta = String(usuario?.email ?? '');
@@ -229,7 +237,7 @@ export default async function ajustes({ store, router }) {
     });
     v.inner.append(seccion('Cuenta', h('div.stack',
       h('div.list',
-        h('div.kv', h('span.k', usuarioInterno ? 'Usuario' : 'Correo'), h('span.v', usuarioTxt)),
+        h('div.kv', h('span.k', usuarioInterno ? 'Usuario' : 'Correo'), h('span.v.ink-2', usuarioTxt)),
         h('button.list-item', { type: 'button', onclick: () => (navigator.onLine ? abrirCorreoRecuperacion(usuario) : toast('Sin conexión', { tipo: 'aviso' })) },
           h('span.lead-icon', { style: { background: 'var(--info)' } }, icon('enviar')),
           h('div.grow', h('div.title', 'Correo de recuperación'), h('div.sub', usuario?.new_email ? `Pendiente de confirmar: ${usuario.new_email}` : usuarioInterno ? 'Sin correo: agrega uno para recuperar la contraseña' : correoCuenta)),
@@ -275,7 +283,7 @@ export default async function ajustes({ store, router }) {
         estadoPush = 'activo'; vibrar('exito'); toast('Notificaciones activadas'); pintar();
       } catch (e) { vibrar('error'); alerta('No se pudieron activar', e.message); }
     });
-    const prueba = h('button.btn.secondary.block', { type: 'button' }, icon('enviar'), 'Enviar notificación de prueba');
+    const prueba = h('button.btn.secondary', { type: 'button' }, icon('enviar'), 'Probar');
     prueba.addEventListener('click', async () => {
       try {
         const r = await conCarga(prueba, async () => (await import('../services/push.js')).probar());
@@ -284,15 +292,18 @@ export default async function ajustes({ store, router }) {
         store.recargar(['notificaciones']).catch(() => {});
       } catch (e) { vibrar('error'); toast(e.message, { tipo: 'error' }); }
     });
-    const desactivar = h('button.btn.plain.block', { type: 'button' }, 'Desactivar en este dispositivo');
+    const desactivar = h('button.btn.secondary', { type: 'button' }, 'Desactivar');
     desactivar.addEventListener('click', async () => {
       try {
         await conCarga(desactivar, async () => (await import('../services/push.js')).desactivar());
         estadoPush = 'inactivo'; toast('Notificaciones desactivadas'); pintar();
       } catch (e) { toast(traducir(e).message, { tipo: 'error' }); }
     });
-    cont.append(h('div.row', { style: { gap: '8px' } }, icon('campana'), h('span.t-subhead', { class: estadoTxt[1] }, estadoTxt[0])));
-    if (estadoPush === 'activo') cont.append(prueba, desactivar);
+    const tonoEstado = { activo: 'var(--success)', denegado: 'var(--danger)', instalar: 'var(--warning)' }[estadoPush] ?? 'var(--ink-3)';
+    cont.append(h('div.list', h('div.list-item.with-icon',
+      h('span.lead-icon', { style: { background: tonoEstado } }, icon('campana')),
+      h('div.grow', h('div.title', 'Este dispositivo'), h('div.sub.wrap', { class: estadoTxt[1], style: { whiteSpace: 'normal' } }, estadoTxt[0])))));
+    if (estadoPush === 'activo') cont.append(h('div.btn-row', prueba, desactivar));
     else if (estadoPush !== 'no-soportado' && estadoPush !== 'denegado') cont.append(activar);
 
     const tipo = (k, t, sub, extra) => {
@@ -304,12 +315,12 @@ export default async function ajustes({ store, router }) {
     horas.value = String(aj.hora_resumen ?? '07:00:00').slice(0, 2) + ':00:00';
     horas.addEventListener('change', () => guardar({ hora_resumen: horas.value }));
     const lista = h('div.list',
-      ...tipo('notif_resumen', 'Resumen matutino', 'Cuánto cobras hoy y qué está vencido', () => h('div.list-item', h('div.grow', h('div.title', 'Hora del resumen')), h('div', { style: { width: '140px' } }, horas))),
-      ...tipo('notif_previo', 'Aviso previo', `${aj.notif_previo_dias} ${aj.notif_previo_dias === 1 ? 'día' : 'días'} antes del vencimiento`, () => h('div.list-item', h('div.grow', h('div.title', 'Días de anticipación')),
+      ...tipo('notif_resumen', 'Resumen matutino', 'Cuánto cobras hoy y qué está vencido', () => filaCampo('Hora del resumen', horas)),
+      ...tipo('notif_previo', 'Aviso previo', `${aj.notif_previo_dias} ${aj.notif_previo_dias === 1 ? 'día' : 'días'} antes del vencimiento`, () => filaCampo('Días de anticipación',
         stepper({ valor: aj.notif_previo_dias, min: 1, max: 15, etiqueta: 'Días de anticipación', onChange: debounceGuardar('notif_previo_dias') }))),
       ...tipo('notif_vence_hoy', 'Vence hoy', 'Cada cuota que vence en el día'),
-      ...tipo('notif_atraso', 'Atrasos', 'Con la mora acumulada', () => h('div.list-item', { style: { flexDirection: 'column', alignItems: 'stretch' } },
-        h('div.sub', 'Avisar en estos días de atraso'),
+      ...tipo('notif_atraso', 'Atrasos', 'Con la mora acumulada', () => h('div.field-row.col',
+        h('span.fr-label', 'Avisar en estos días de atraso'),
         chips([1, 2, 3, 5, 7, 10, 15, 30].map((d) => ({ id: String(d), texto: String(d) })), (aj.notif_atraso_dias ?? []).map(String), (sel) => {
           if (!sel.length) { toast('Elige al menos un día', { tipo: 'aviso' }); return; }
           debounceGuardar('notif_atraso_dias')(sel.map(Number).sort((a, b) => a - b));

@@ -18,18 +18,24 @@ export function urlApp() { return `${location.origin}${location.pathname.replace
 export default function login({ alEntrar }) {
   const usuario = h('input.input', { type: 'text', id: 'login-usuario', autocomplete: 'username', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'next', placeholder: 'Usuario o correo', required: true });
   const clave = h('input.input', { type: 'password', id: 'login-clave', autocomplete: 'current-password', enterkeyhint: 'go', placeholder: 'Contraseña', required: true });
-  const ver = h('button.nav-btn', { type: 'button', 'aria-label': 'Mostrar contraseña', style: { position: 'absolute', right: '2px', top: '3px', color: 'var(--ink-3)' } }, icon('ojo'));
-  ver.addEventListener('click', () => { clave.type = clave.type === 'password' ? 'text' : 'password'; ver.setAttribute('aria-label', clave.type === 'password' ? 'Mostrar contraseña' : 'Ocultar contraseña'); });
+  const ver = h('button.nav-btn', { type: 'button', 'aria-label': 'Mostrar contraseña' }, icon('ojo'));
+  ver.addEventListener('click', () => {
+    const oculto = clave.type === 'password';
+    clave.type = oculto ? 'text' : 'password';
+    ver.setAttribute('aria-label', oculto ? 'Ocultar contraseña' : 'Mostrar contraseña');
+    ver.replaceChildren(icon(oculto ? 'ojoNo' : 'ojo'));
+  });
   const error = h('div.field-error', { role: 'alert', hidden: true });
-  const entrar = h('button.btn.block', { type: 'submit' }, 'Entrar');
+  const entrar = h('button.btn.block', { type: 'submit' }, h('span', 'Entrar'));
   const olvide = h('button.btn.plain.block', { type: 'button' }, 'Olvidé mi contraseña');
 
   const form = h('form.login-card', { novalidate: true },
-    h('div.logo-wrap', h('img.logo-in', { src: './assets/logo-mark.svg', alt: 'Inversiones MG', width: 92, height: 92 }),
+    h('div.logo-wrap', h('img.logo-in', { src: './assets/logo-mark.svg', alt: 'Inversiones MG', width: 76, height: 76 }),
       h('h1.anim-fade-up', 'Inversiones MG'), h('p.anim-fade-up', { style: { animationDelay: '80ms' } }, 'Tu cartera, clara y al día')),
-    h('div.stack.anim-fade-up', { style: { animationDelay: '140ms', gap: '10px' } },
-      h('div.field', h('label.sr-only', { for: 'login-usuario' }, 'Usuario o correo'), usuario),
-      h('div.field', h('label.sr-only', { for: 'login-clave' }, 'Contraseña'), h('div', { style: { position: 'relative' } }, clave, ver)),
+    h('div.stack.anim-fade-up', { style: { animationDelay: '140ms', gap: '14px' } },
+      h('div.login-fields',
+        h('div.lf', h('label.sr-only', { for: 'login-usuario' }, 'Usuario o correo'), icon('usuario'), usuario),
+        h('div.lf', h('label.sr-only', { for: 'login-clave' }, 'Contraseña'), icon('candado'), clave, ver)),
       error, entrar, olvide),
   );
 
@@ -77,8 +83,10 @@ export default function login({ alEntrar }) {
     } catch (err) { toast(traducir(err).message, { tipo: 'error' }); }
   });
 
-  const pie = h('p.t-footnote.ink-3.center', { style: { marginTop: '18px' } },
-    esIOS && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? 'Consejo: agrégala a tu pantalla de inicio desde Compartir → Agregar a inicio.' : '');
+  const consejo = esIOS && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone);
+  const pie = h('div.stack', { style: { marginTop: '22px', gap: '8px', alignItems: 'center', maxWidth: '340px' } },
+    h('p.secure', icon('escudo'), 'Conexión segura y cifrada'),
+    consejo ? h('p.t-footnote.ink-3.center', 'Consejo: agrégala a tu pantalla de inicio desde Compartir → Agregar a inicio.') : null);
   setTimeout(() => usuario.focus({ preventScroll: true }), 500);
   return h('main.login', form, pie);
 }

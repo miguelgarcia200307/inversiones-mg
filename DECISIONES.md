@@ -80,12 +80,18 @@ Herramientas que **solo** se usan en el computador para desarrollar y no se publ
 
 ## Diseño y accesibilidad
 
+- **Lenguaje visual** (`css/tokens.css`, `css/components.css`): superficies blancas planas con filete de 0,5 px en lugar de sombras difusas; un solo acento (verde de marca) y tinta casi negra para lo seleccionado (chips); cifras tabulares con el signo `$` reducido en los montos protagonistas (`monto()` en `js/ui/components.js`). La tarjeta de patrimonio es verde bosque casi negro con filetes concéntricos tipo billete, igual que el portal.
+- **Controles nativos de iOS 26**: barra de pestañas flotante en cápsula de vidrio con el botón "+" aparte; la pestaña activa usa la variante rellena del ícono. Los botones de la barra superior (atrás, notificaciones, ajustes) son círculos de vidrio; las alertas usan botones en cápsula; los avisos (toasts) son una cápsula oscura que baja desde arriba.
+- **Íconos propios** (`js/ui/icons.js`): trazo de 1,7 px. El engranaje de Ajustes se genera con geometría exacta (8 dientes) para que no se confunda con un sol.
+- **Filas con una sola línea de estado** a la derecha (monto + "Vence hoy", "3 días de atraso", "Al día"…) en Inicio, Cobros y Clientes, en vez de píldoras apiladas. Las píldoras de estado llevan un punto de color y el texto; ninguna depende solo del color.
+- **Ajustes como filas agrupadas** (`filaCampo()`): etiqueta a la izquierda y el control a la derecha, como en la app Ajustes del iPhone.
+
 - Solo modo claro (`color-scheme: light`), aunque el iPhone esté en modo oscuro.
 - **Paleta de gráficas**: verde de marca (capital), dorado (ganancia) y gris neutro (referencias). Ningún texto usa el color de una serie; los valores van en tinta normal. Todas las gráficas tienen leyenda, tooltip y "Ver datos de la gráfica" (tabla accesible).
 - **Una gráfica, una escala.** "Capital y ganancia por cuota" (barras) y "Capital en la calle" (línea) son dos gráficas separadas; no se mezclan dos escalas en el mismo eje.
 - **Contraste**: el botón de WhatsApp usa `#15803D` en lugar del verde de WhatsApp `#1FA855`, porque texto blanco sobre `#1FA855` no llega a 4,5:1. Los textos destructivos usan `--danger-ink`.
 - Los campos toman su nombre accesible de la etiqueta visible. Ningún `aria-label` contradice el texto que se ve.
-- Verificado con axe-core (WCAG 2.1 AA + buenas prácticas) en 22 pantallas y hojas, con y sin datos: **0 problemas**. Lighthouse en el login y en el portal: accesibilidad 98 y 100.
+- Verificado con axe-core (WCAG 2.1 AA + buenas prácticas) en 22 pantallas y hojas, con y sin datos: **0 problemas**. Tras el rediseño de diciembre de 2026 se volvió a verificar en 12 pantallas y hojas principales: **0 problemas**. Lighthouse en el login y en el portal: accesibilidad 98 y 100.
 
 ## Datos y respaldo
 
