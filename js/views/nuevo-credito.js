@@ -1,5 +1,6 @@
 // Asistente "Nuevo crédito" (3 pasos en una hoja con indicador de progreso).
 // También se usa para renovar: el paso 1 define el efectivo nuevo y si la mora se traslada.
+// Y para corregir un crédito sin pagos (op.editar): mismos pasos, precargados; el plan se regenera.
 import { h, vaciar, debounce } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { abrirHoja, hojaInfo } from '../ui/sheet.js';
@@ -16,36 +17,43 @@ import { describirMora } from '../core/mora.js';
 import { nombreCredito } from '../core/templates.js';
 import * as store from '../services/store.js';
 import { rpc, ejecutar } from '../services/api.js';
+import { toast } from '../ui/toast.js';
 
 const TEXTO_FREC = Object.fromEntries(FRECUENCIAS.map((f) => [f.id, f]));
 
 /**
- * @param {{ clienteId?: number, renovar?: object }} op  renovar = crédito activo que se renueva
+ * @param {{ clienteId?: number, renovar?: object, editar?: object }} op
+ *   renovar = crédito activo que se renueva; editar = crédito activo sin pagos que se corrige
  */
 export function abrirNuevoCredito(op = {}) {
   const aj = store.ajustes();
   const hoy = store.derivados().hoy;
   const orig = op.renovar ?? null;
+  const ed = op.editar ?? null;
+  // Una renovación corregida conserva su cliente y su saldo trasladado
+  const edRenov = !!ed?.credito_origen_id;
+  const base = orig ?? ed;
   const s = {
-    cliente_id: orig?.cliente_id ?? op.clienteId ?? null,
-    modo: 'cuota',
-    monto: 0,
-    valor_cuota: orig ? Number(orig.valor_cuota) : 0,
-    tasa: '',
-    num_cuotas: orig ? Number(orig.num_cuotas) : 4,
-    frecuencia: orig?.frecuencia ?? 'mensual',
-    fecha_inicio: hoy,
-    regla: orig?.regla_fechas ?? 'dias_exactos',
-    mora_activa: orig ? !!orig.mora_activa : !!aj.mora_activa_def,
-    mora_dias_gracia: orig ? Number(orig.mora_dias_gracia) : Number(aj.mora_dias_gracia_def),
-    mora_tipo: orig?.mora_tipo ?? aj.mora_tipo_def,
-    mora_valor: orig ? Number(orig.mora_valor) : Number(aj.mora_valor_def),
-    mora_tope: orig ? Number(orig.mora_tope || 0) : Number(aj.mora_tope_def || 0),
-    notas: '',
+    cliente_id: base?.cliente_id ?? op.clienteId ?? null,
+    modo: ed?.modo_calculo ?? 'cuota',
+    monto: ed ? Number(ed.monto) : 0,
+    valor_cuota: base ? Number(base.valor_cuota) : 0,
+    tasa: ed?.tasa_mensual != null ? decimal(Number(ed.tasa_mensual), 4).replace(/\./g, '') : '',
+    num_cuotas: base ? Number(base.num_cuotas) : 4,
+    frecuencia: base?.frecuencia ?? 'mensual',
+    fecha_inicio: ed?.fecha_inicio ?? hoy,
+    regla: base?.regla_fechas ?? 'dias_exactos',
+    mora_activa: base ? !!base.mora_activa : !!aj.mora_activa_def,
+    mora_dias_gracia: base ? Number(base.mora_dias_gracia) : Number(aj.mora_dias_gracia_def),
+    mora_tipo: base?.mora_tipo ?? aj.mora_tipo_def,
+    mora_valor: base ? Number(base.mora_valor) : Number(aj.mora_valor_def),
+    mora_tope: base ? Number(base.mora_tope || 0) : Number(aj.mora_tope_def || 0),
+    notas: ed?.notas ?? '',
     efectivo: 0,
     incluirMora: false,
   };
-  let paso = op.clienteId && !orig ? 2 : 1;
+  // Al corregir se abre directo en Condiciones; el paso 1 (cliente) queda a un toque
+  let paso = ed || (op.clienteId && !orig) ? 2 : 1;
   let creado = false;
   let tocado = false;
 
@@ -84,11 +92,11 @@ export function abrirNuevoCredito(op = {}) {
   const TITULOS = orig ? ['Renovación', 'Condiciones', 'Revisión'] : ['Cliente', 'Condiciones', 'Revisión'];
 
   const hoja = abrirHoja({
-    titulo: orig ? `Renovar ${nombreCredito(orig)}` : 'Nuevo crédito', detente: 'completa',
+    titulo: orig ? `Renovar ${nombreCredito(orig)}` : ed ? `Corregir ${nombreCredito(ed)}` : 'Nuevo crédito', detente: 'completa',
     izquierda: { texto: 'Cancelar', fn: () => hoja.cerrar() },
     antesDeCerrar: async () => {
       if (creado || !tocado) return true;
-      return confirmar({ titulo: orig ? '¿Descartar la renovación?' : '¿Descartar el crédito?', mensaje: 'Perderás lo que escribiste.', confirmar: 'Descartar', destructivo: true });
+      return confirmar({ titulo: orig ? '¿Descartar la renovación?' : ed ? '¿Descartar los cambios?' : '¿Descartar el crédito?', mensaje: 'Perderás lo que escribiste.', confirmar: 'Descartar', destructivo: true });
     },
     contenido: [contenido],
     pie,
@@ -99,9 +107,14 @@ export function abrirNuevoCredito(op = {}) {
     paso = n;
     [...barras.children].forEach((b, i) => b.classList.toggle('done', i < paso));
     etiquetaPaso.textContent = `Paso ${paso} de 3 · ${TITULOS[paso - 1]}`;
-    hoja.setIzquierda(paso === 1 || (paso === 2 && op.clienteId && !orig)
-      ? { texto: 'Cancelar', fn: () => hoja.cerrar() }
-      : { texto: 'Atrás', fn: () => { vibrar('seleccion'); ir(paso - 1); } });
+    if (ed) {
+      // Corregir: en Condiciones se cancela; en Cliente y Revisión se vuelve a Condiciones
+      hoja.setIzquierda(paso === 2 ? { texto: 'Cancelar', fn: () => hoja.cerrar() } : { texto: 'Atrás', fn: () => { vibrar('seleccion'); ir(2); } });
+    } else {
+      hoja.setIzquierda(paso === 1 || (paso === 2 && op.clienteId && !orig)
+        ? { texto: 'Cancelar', fn: () => hoja.cerrar() }
+        : { texto: 'Atrás', fn: () => { vibrar('seleccion'); ir(paso - 1); } });
+    }
     vaciar(contenido); vaciar(pie);
     hoja.body.scrollTop = 0;
     if (paso === 1) (orig ? pasoRenovacion : pasoCliente)();
@@ -186,8 +199,8 @@ export function abrirNuevoCredito(op = {}) {
 
     // Monto
     const montoInp = inputDinero({ valor: s.monto, grande: true, etiqueta: 'Valor prestado', onInput: (v) => { s.monto = v; cambio(); } });
-    const montoCampo = orig
-      ? h('div.field', h('span.field-label', 'Valor del crédito nuevo'), h('div.input.money', { style: { display: 'flex', alignItems: 'center' } }, cop(montoActual())))
+    const montoCampo = orig || edRenov
+      ? h('div.field', h('span.field-label', orig ? 'Valor del crédito nuevo' : 'Valor del crédito (saldo renovado)'), h('div.input.money', { style: { display: 'flex', alignItems: 'center' } }, cop(montoActual())))
       : campo('Valor prestado', montoInp);
 
     // Cuota o tasa
@@ -249,8 +262,14 @@ export function abrirNuevoCredito(op = {}) {
         campo('Tope por cuota (opcional)', tope, { ayuda: 'Máximo de mora acumulada por cuota. Déjalo vacío para no limitarla.' })));
     };
 
+    const filaCliente = !cl ? null
+      : ed && !edRenov
+        ? h('div.list', h('button.list-item.has-avatar', { type: 'button', onclick: () => { vibrar('seleccion'); ir(1); } },
+          avatar(cl.nombre, cl.id, 'sm'), h('div.grow', h('div.sub', 'Cliente'), h('div.title', cl.nombre)), h('span.t-subhead.c-brand', 'Cambiar')))
+        : h('div.row', avatar(cl.nombre, cl.id, 'sm'), h('span.t-subhead.ink-2', `Para ${cl.nombre}`));
     contenido.append(h('div.stack',
-      cl ? h('div.row', avatar(cl.nombre, cl.id, 'sm'), h('span.t-subhead.ink-2', `Para ${cl.nombre}`)) : null,
+      ed ? h('div.callout', icon('info'), h('div', 'Corrige lo que necesites. Al guardar, el plan de cuotas se vuelve a generar con estas condiciones.')) : null,
+      filaCliente,
       modo, montoCampo, zonaModo,
       h('div.field', h('span.field-label', 'Número de cuotas'), numInp),
       h('div.field', h('span.field-label', 'Frecuencia'), frec),
@@ -298,7 +317,8 @@ export function abrirNuevoCredito(op = {}) {
       return;
     }
     const disp = store.derivados().resumen.disponible;
-    const salida = orig ? s.efectivo : x.monto;
+    // Al corregir, el desembolso anterior ya salió de la caja: solo cuenta la diferencia
+    const salida = orig ? s.efectivo : ed ? x.monto - Number(ed.monto) : x.monto;
     const info = (t, ...p) => h('button.info-btn', { type: 'button', 'aria-label': `Qué es ${t}`, onclick: () => hojaInfo(t, ...p) }, icon('info'));
     panel.append(h('div.card', { style: { padding: '16px' } },
       h('div.grid-2',
@@ -333,7 +353,7 @@ export function abrirNuevoCredito(op = {}) {
     const r = orig ? renov() : null;
 
     contenido.append(h('div.stack',
-      h('div.row', avatar(cl?.nombre ?? '?', cl?.id), h('div', h('div.t-headline', cl?.nombre ?? ''), h('div.t-footnote.ink-2', orig ? `Renovación de ${nombreCredito(orig)} · ${orig.codigo}` : 'Crédito nuevo'))),
+      h('div.row', avatar(cl?.nombre ?? '?', cl?.id), h('div', h('div.t-headline', cl?.nombre ?? ''), h('div.t-footnote.ink-2', orig ? `Renovación de ${nombreCredito(orig)} · ${orig.codigo}` : ed ? `Corrección de ${nombreCredito(ed)} · ${ed.codigo}` : 'Crédito nuevo'))),
       listaKV([
         ['Valor prestado', cop(x.monto)],
         orig ? ['Saldo trasladado', cop(r.saldoTrasladado)] : null,
@@ -357,7 +377,7 @@ export function abrirNuevoCredito(op = {}) {
       h('div.list', plan.map((p) => h('div.cuota', h('span.n', String(p.numero)), h('div.grow', h('div.fecha', fechaCorta(p.fecha_vencimiento))), h('div.valor', cop(p.valor))))),
       campo('Notas', notas),
     ));
-    const crear = h('button.btn.block', { type: 'button' }, icon('check'), orig ? 'Renovar crédito' : 'Crear crédito');
+    const crear = h('button.btn.block', { type: 'button' }, icon('check'), orig ? 'Renovar crédito' : ed ? 'Guardar cambios' : 'Crear crédito');
     crear.addEventListener('click', () => guardar(crear, x, C));
     pie.append(crear);
   }
@@ -374,12 +394,27 @@ export function abrirNuevoCredito(op = {}) {
     try {
       const res = await ejecutar(boton, () => (orig
         ? rpc('renovar_credito', { p_credito_id: orig.id, p_efectivo: s.efectivo, p_incluir_mora: s.incluirMora, p })
-        : rpc('crear_credito', { p })));
+        : ed ? rpc('editar_credito', { p_credito_id: ed.id, p })
+          : rpc('crear_credito', { p })));
       creado = true;
       vibrar('exito');
       await store.recargar().catch(() => {});
+      if (ed) { corregido(); return; }
       exito(res);
     } catch { /* error mostrado con "Reintentar" */ }
+  }
+
+  function corregido() {
+    hoja.cerrar(true);
+    toast('Crédito corregido', {
+      detalle: 'El plan de cuotas se actualizó.',
+      accion: { texto: 'Enviar plan', fn: async () => {
+        const cr = store.credito(ed.id);
+        if (!cr) return;
+        const { abrirEnviarPlan } = await import('../services/mensajes.js');
+        abrirEnviarPlan(cr, { clave: 'bienvenida_credito' });
+      } },
+    });
   }
 
   function exito(res) {

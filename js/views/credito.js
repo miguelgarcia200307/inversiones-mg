@@ -6,7 +6,7 @@ import {
   pill, segmentado, anillo, barra, listaKV, vacio, botonNav, filaInterruptor, stepper, inputDinero, campo, contador,
 } from '../ui/components.js';
 import { apiladasCuotas, linea } from '../ui/chart.js';
-import { confirmar } from '../ui/dialog.js';
+import { confirmar, alerta } from '../ui/dialog.js';
 import { toast } from '../ui/toast.js';
 import { vibrar } from '../ui/haptics.js';
 import { cop, pct, decimal, fechaCorta, fechaLarga, fechaHora, plural, parseDecimal, diffDias } from '../core/format.js';
@@ -62,9 +62,14 @@ export default async function credito({ store, router, params }) {
     if (cr.estado === 'castigado') items.push(op('efectivo', 'Registrar recuperación', 'Pago sobre el crédito castigado', pagar, 'var(--success-ink)', 'var(--success-50)'));
     items.push(op('enviar', 'Enviar plan de pagos', 'Mensaje o PDF', enviarPlan));
     if (cr.estado === 'activo' || cr.estado === 'castigado') items.push(op('campana', 'Enviar recordatorio', 'Según el estado de la cuota', recordatorio, 'var(--info)', 'var(--info-50)'));
+    if (cr.estado === 'activo') {
+      const conPagos = store.pagosDe(id).length > 0;
+      items.push(op('calendario', 'Corregir crédito', conPagos ? 'Tiene pagos: no se puede corregir' : 'Fecha de inicio, valor, cuotas o cliente', corregir));
+    }
     items.push(op('editar', 'Editar mora o notas', 'Las cuotas no cambian', editar, 'var(--ink-2)', 'var(--surface-2)'));
     if (cr.estado === 'activo') items.push(op('castigar', 'Castigar crédito', 'Marcarlo como pérdida', castigar, 'var(--danger)', 'var(--danger-50)'));
     if (cr.estado === 'castigado') items.push(op('deshacer', 'Reactivar crédito', 'Vuelve a la cartera activa', reactivar));
+    items.push(op('basura', 'Eliminar crédito', 'Borra el crédito y su plan', eliminarCredito, 'var(--danger)', 'var(--danger-50)'));
     const hoja = abrirHoja({ titulo: `${nombreCredito(cr)} · ${cr.codigo}`, contenido: h('div.menu-list', items) });
   }
 
@@ -112,6 +117,51 @@ export default async function credito({ store, router, params }) {
       pie: guardar,
     });
     pintar();
+  }
+
+  // ---------- Corregir condiciones (solo sin pagos) ----------
+  async function corregir() {
+    const cr = store.credito(id);
+    if (!cr || sinRed()) return;
+    const n = store.pagosDe(id).length;
+    if (n > 0) {
+      await alerta('Este crédito ya tiene pagos',
+        `Tiene ${plural(n, 'pago registrado', 'pagos registrados')}. Para cambiar la fecha o las condiciones, deshaz los pagos en la pestaña Pagos, o elimina el crédito y créalo de nuevo.`);
+      return;
+    }
+    (await import('./nuevo-credito.js')).abrirNuevoCredito({ editar: cr });
+  }
+
+  // ---------- Eliminar ----------
+  async function eliminarCredito() {
+    const cr = store.credito(id);
+    if (!cr || sinRed()) return;
+    const hijo = store.datos().creditos.find((x) => x.credito_origen_id === cr.id);
+    if (hijo) {
+      await alerta('Primero elimina la renovación', `Este crédito se renovó en ${nombreCredito(hijo)} · ${hijo.codigo}. Elimina ese crédito y este volverá a quedar activo.`);
+      return;
+    }
+    const pagos = store.pagosDe(id).filter((p) => p.metodo !== 'renovacion');
+    const ant = cr.credito_origen_id ? store.credito(cr.credito_origen_id) : null;
+    const partes = ['Se borran el crédito, sus cuotas y su desembolso de la caja.'];
+    if (pagos.length) partes.push(`También se borran ${plural(pagos.length, 'pago', 'pagos')} por ${cop(pagos.reduce((t, p) => t + Number(p.valor_total), 0))}.`);
+    if (ant) partes.push(`${nombreCredito(ant)} · ${ant.codigo} vuelve a quedar activo con su saldo.`);
+    partes.push('No se puede deshacer.');
+    const ok = await confirmar({ titulo: `¿Eliminar ${nombreCredito(cr)} · ${cr.codigo}?`, mensaje: partes.join(' '), confirmar: 'Eliminar', destructivo: true });
+    if (!ok) return;
+    if (pagos.length) {
+      const txt = await confirmar({ titulo: 'Confirma la eliminación', mensaje: 'Este crédito tiene pagos. Escribe ELIMINAR para borrarlo junto con sus pagos.', confirmar: 'Eliminar', destructivo: true,
+        campo: { placeholder: 'ELIMINAR', requerido: true } });
+      if (!txt) return;
+      if (txt.toUpperCase() !== 'ELIMINAR') { vibrar('error'); toast('No se eliminó', { tipo: 'aviso', detalle: 'Escribe ELIMINAR para confirmar.' }); return; }
+    }
+    try {
+      await rpc('eliminar_credito', { p_credito_id: id });
+      vibrar('exito');
+      toast('Crédito eliminado', { detalle: `${nombreCredito(cr)} · ${cr.codigo}` });
+      router.atras();
+      await store.recargar();
+    } catch (err) { vibrar('error'); toast(err.message, { tipo: 'error' }); }
   }
 
   // ---------- Castigar (doble confirmación y nota) ----------

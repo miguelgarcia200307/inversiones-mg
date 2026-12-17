@@ -92,6 +92,7 @@ function construirCarcasa() {
     h('div.brand-lockup', h('img', { src: './assets/logo-mark.svg', alt: '', width: 36, height: 36 }), h('span', 'Inversiones MG')),
     h('button.btn.side-new', { type: 'button', onclick: abrirMenuNuevo }, icon('mas'), 'Nuevo'),
     TABS.filter((t) => t.id !== 'nuevo').map((t) => h('button.side-link', { type: 'button', dataset: { tab: t.id }, onclick: () => irTab(t.id) }, icon(t.icono), t.texto)),
+    h('button.side-link', { type: 'button', dataset: { tab: 'creditos' }, onclick: () => router.navegar('#/creditos') }, icon('maleta'), 'Mis créditos'),
     h('button.side-link', { type: 'button', dataset: { tab: 'plantillas' }, onclick: () => router.navegar('#/plantillas') }, icon('plantilla'), 'Plantillas'),
     h('div.spacer'),
     h('button.side-link', { type: 'button', dataset: { tab: 'notificaciones' }, onclick: () => router.navegar('#/notificaciones') }, icon('campana'), 'Notificaciones'),

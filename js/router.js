@@ -12,6 +12,7 @@ export const RUTAS = [
   { re: /^\/capital$/, vista: 'capital', raiz: true, tab: 'capital' },
   { re: /^\/clientes\/(\d+)$/, vista: 'cliente', params: ['id'], tab: 'clientes' },
   { re: /^\/credito\/(\d+)$/, vista: 'credito', params: ['id'] },
+  { re: /^\/creditos$/, vista: 'creditos' },
   { re: /^\/capital\/movimientos$/, vista: 'movimientos', tab: 'capital' },
   { re: /^\/plantillas$/, vista: 'plantillas' },
   { re: /^\/ajustes$/, vista: 'ajustes' },

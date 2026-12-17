@@ -83,6 +83,14 @@ export default async function inicio({ store, router, abrirMenuNuevo, accionRapi
         h('span.icon-chip.danger', icon('alerta')), h('div.k', 'Vencidos'), h('div.v.num', cop(suma(vencidos))),
         h('div.s', vencidos.length ? `${plural(clientesVenc, 'cliente', 'clientes')} · incluye mora` : 'Todo al día'))));
 
+    // ---------- Mis créditos ----------
+    if (datos.creditos.length) {
+      v.inner.append(h('div.list.mt-16', h('button.list-item', { type: 'button', onclick: () => router.navegar('#/creditos') },
+        h('span.lead-icon', { style: { background: 'var(--brand)' } }, icon('maleta')),
+        h('div.grow', h('div.title', 'Mis créditos'), h('div.sub', `${plural(resumen.activos, 'activo', 'activos')} · ${plural(datos.creditos.length, 'crédito', 'créditos')} en total`)),
+        icon('chevron', 'chev'))));
+    }
+
     // ---------- Sin créditos ----------
     if (!datos.creditos.length) {
       v.inner.append(h('div.card.mt-24', vacio({ ilus: 'creditos', titulo: 'Aún no tienes créditos', texto: 'Crea el primero: verás el plan de pagos y tu ganancia en vivo.', accion: { texto: 'Crear el primero', icono: 'mas', fn: () => accionRapida('nuevo-credito') } })));

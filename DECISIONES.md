@@ -42,7 +42,10 @@ Herramientas que **solo** se usan en el computador para desarrollar y no se publ
 - **Movimientos manuales** (aporte, retiro, ajuste) sí se crean, editan y borran directamente desde la app; RLS solo deja tocar esos tipos.
 - **Deshacer es solo para el último pago** del crédito y dentro de 30 días (LIFO). Deshacer un pago intermedio dejaría inconsistentes la mora congelada y las cuotas posteriores. El pago interno de renovación no se deshace.
 - **Renovación**: el saldo pendiente (con o sin mora, según el usuario) se salda con un pago interno `metodo = 'renovacion'`. La caja registra `renovacion_entrada` y `renovacion_salida` por el mismo valor; solo el efectivo nuevo sale como `desembolso`. El asistente de renovación reutiliza el de nuevo crédito.
-- **Códigos de crédito** `MG-0001…` por usuario, y "Crédito N" consecutivo por cliente.
+- **Códigos de crédito** `MG-0001…` por usuario, y "Crédito N" consecutivo por cliente. Si se elimina el último crédito, su código se vuelve a usar.
+- **Corregir un crédito** (`editar_credito`): solo si está activo y **no tiene pagos**. Cambia cliente, valor, cuota o tasa, número de cuotas, frecuencia, regla de fechas y fecha de inicio; el plan se borra y se vuelve a generar, y el desembolso se rehace con el valor y la fecha nuevos. Con pagos, primero hay que deshacerlos (o eliminar el crédito). En una renovación no cambian el cliente ni el saldo trasladado. Fuera de las RPC, el *trigger* sigue bloqueando cualquier cambio de condiciones.
+- **Eliminar un crédito** (`eliminar_credito`): borra el crédito con sus cuotas, pagos y movimientos de caja. Si tiene pagos, la app pide escribir `ELIMINAR`. Si es una renovación, se revierte el pago interno y el crédito original vuelve a quedar activo con su saldo. Un crédito ya renovado no se elimina hasta eliminar su renovación.
+- **Mis créditos** (`#/creditos`): lista de todos los créditos, del más reciente al más antiguo, con búsqueda por cliente o código y filtro por estado. Se abre desde Inicio y desde la barra lateral.
 
 ## Portal del cliente
 

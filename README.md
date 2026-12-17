@@ -52,6 +52,7 @@ La app no tiene paso de compilación: los archivos de esta carpeta se publican t
    2. `20261217000002_funciones.sql` — funciones para crear créditos, registrar pagos, renovar, deshacer, etc.
    3. `20261217000003_portal_notificaciones.sql` — portal del cliente y cálculo de avisos.
    4. `20261217000004_cron.sql` — programación de las notificaciones (activa `pg_cron` y `pg_net`).
+   5. `20261217000005_editar_eliminar_credito.sql` — corregir un crédito sin pagos y eliminar créditos.
 4. Ejecuta también `supabase/seed.sql`, que contiene las plantillas de WhatsApp por defecto.
 
 Si un archivo muestra un error, no sigas con el siguiente. Revisa que hayas copiado el archivo completo.
@@ -217,6 +218,8 @@ npm test
 ```
 
 Corre 56 pruebas: cálculos financieros (incluido el ejemplo de $600.000 en 8 cuotas de $150.000: ganancia 100 %, 12,5 % plana, 18,62 % efectiva mensual, equilibrio en la cuota 4), fechas, mora, distribución de pagos, plantillas, formato y la lista de archivos para uso sin conexión.
+
+`tests/sql/prueba_editar_eliminar.sql` prueba igual (y también se revierte) corregir y eliminar créditos.
 
 Para probar la base de datos completa, pega `tests/sql/prueba_integral.sql` en el **SQL Editor** y ejecútalo. Crea dos usuarios temporales y recorre crédito, pagos parciales y múltiples, sobrepago, mora, condonación, deshacer, renovación, castigo, finalización, RLS y portal. Al final **revierte todo** y muestra `PRUEBAS OK (17 pasos)`. Ese "error" es intencional: así no queda ningún dato de prueba.
 
