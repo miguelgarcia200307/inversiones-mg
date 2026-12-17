@@ -5,7 +5,7 @@
 // - Push: muestra el aviso, actualiza la insignia y abre la pantalla correcta al tocarlo.
 // - La actualización se activa solo cuando el usuario toca "Actualizar" (mensaje SKIP_WAITING).
 
-const VERSION = '1.0.0-1';
+const VERSION = '1.0.0-2';
 const CACHE_APP = `inversionesmg-app-${VERSION}`;
 const CACHE_CDN = 'inversionesmg-cdn-v1';
 
@@ -141,8 +141,18 @@ self.addEventListener('fetch', (event) => {
   if (url.hostname === 'cdn.jsdelivr.net') { event.respondWith(staleWhileRevalidate(req)); return; }
   if (url.origin === self.location.origin) {
     if (req.mode === 'navigate') {
-      // Toda navegación dentro del alcance abre el shell (rutas con hash)
-      const pagina = /portal\.html$/.test(url.pathname) ? './portal.html' : './index.html';
+      // Toda navegación dentro del alcance abre el shell (rutas con hash).
+      // Una ruta desconocida (p. ej. /repo/clientes/12) se redirige a index.html#/clientes/12:
+      // servir el shell en esa URL rompería sus rutas relativas (./js/…, ./css/…).
+      const base = new URL(self.registration.scope).pathname;
+      const rel = url.pathname.startsWith(base) ? url.pathname.slice(base.length) : url.pathname;
+      if (rel !== '' && rel !== 'index.html' && rel !== 'portal.html') {
+        const resto = rel.replace(/\/+$/, '').replace(/\.html$/, '');
+        const hash = url.hash || (resto ? `#/${resto}` : '');
+        event.respondWith(Response.redirect(new URL(`./index.html${hash}`, self.registration.scope).href, 302));
+        return;
+      }
+      const pagina = rel === 'portal.html' ? './portal.html' : './index.html';
       event.respondWith(caches.open(CACHE_APP).then((c) => c.match(pagina)).then((r) => r ?? fetch(req)));
       return;
     }
