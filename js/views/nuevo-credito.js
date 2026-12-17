@@ -5,7 +5,7 @@ import { h, vaciar, debounce } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { abrirHoja, hojaInfo } from '../ui/sheet.js';
 import {
-  avatar, segmentado, chips, inputDinero, stepper, campo, filaInterruptor, listaKV, marcaExito, confeti, vacio,
+  avatar, segmentado, chips, inputDinero, stepper, campo, filaInterruptor, listaKV, marcaExito, confeti, vacio, campoNombreCredito,
 } from '../ui/components.js';
 import { confirmar } from '../ui/dialog.js';
 import { vibrar } from '../ui/haptics.js';
@@ -49,6 +49,8 @@ export function abrirNuevoCredito(op = {}) {
     mora_valor: base ? Number(base.mora_valor) : Number(aj.mora_valor_def),
     mora_tope: base ? Number(base.mora_tope || 0) : Number(aj.mora_tope_def || 0),
     notas: ed?.notas ?? '',
+    // Nombre opcional; una renovación conserva el del crédito original
+    titulo: (ed ?? orig)?.titulo ?? '',
     efectivo: 0,
     incluirMora: false,
   };
@@ -65,6 +67,13 @@ export function abrirNuevoCredito(op = {}) {
     return r?.cuota ?? 0;
   };
   const regla = () => (admiteMismoDia(s.frecuencia) ? s.regla : 'dias_exactos');
+  /** Nombre que tendrá el crédito si no se le pone uno ("Crédito N"). */
+  const nombrePorDefecto = () => {
+    if (ed && (edRenov || s.cliente_id === ed.cliente_id)) return `Crédito ${ed.consecutivo_cliente}`;
+    const n = store.datos().creditos.filter((c) => c.cliente_id === s.cliente_id && c.id !== ed?.id)
+      .reduce((m, c) => Math.max(m, Number(c.consecutivo_cliente) || 0), 0);
+    return `Crédito ${n + 1}`;
+  };
   const ind = () => indicadores({
     monto: montoActual(), valorCuota: cuotaActual(), numCuotas: s.num_cuotas, frecuencia: s.frecuencia,
     fechaInicio: s.fecha_inicio, regla: regla(), tasaReferenciaEA: aj.tasa_referencia_ea,
@@ -270,6 +279,7 @@ export function abrirNuevoCredito(op = {}) {
     contenido.append(h('div.stack',
       ed ? h('div.callout', icon('info'), h('div', 'Corrige lo que necesites. Al guardar, el plan de cuotas se vuelve a generar con estas condiciones.')) : null,
       filaCliente,
+      campoNombreCredito(s.titulo, (v) => { s.titulo = v; tocado = true; }, { porDefecto: nombrePorDefecto() }),
       modo, montoCampo, zonaModo,
       h('div.field', h('span.field-label', 'Número de cuotas'), numInp),
       h('div.field', h('span.field-label', 'Frecuencia'), frec),
@@ -355,6 +365,7 @@ export function abrirNuevoCredito(op = {}) {
     contenido.append(h('div.stack',
       h('div.row', avatar(cl?.nombre ?? '?', cl?.id), h('div', h('div.t-headline', cl?.nombre ?? ''), h('div.t-footnote.ink-2', orig ? `Renovación de ${nombreCredito(orig)} · ${orig.codigo}` : ed ? `Corrección de ${nombreCredito(ed)} · ${ed.codigo}` : 'Crédito nuevo'))),
       listaKV([
+        ['Nombre', s.titulo.trim() || nombrePorDefecto()],
         ['Valor prestado', cop(x.monto)],
         orig ? ['Saldo trasladado', cop(r.saldoTrasladado)] : null,
         orig ? ['Efectivo nuevo', cop(r.efectivo)] : null,
@@ -390,6 +401,7 @@ export function abrirNuevoCredito(op = {}) {
       mora_activa: s.mora_activa, mora_dias_gracia: s.mora_dias_gracia, mora_tipo: s.mora_tipo,
       mora_valor: s.mora_activa ? Number(Number(s.mora_valor).toFixed(4)) : 0, mora_tope: s.mora_activa && s.mora_tope > 0 ? s.mora_tope : null,
       notas: s.notas.trim() || null,
+      titulo: s.titulo.trim() || null,
     };
     try {
       const res = await ejecutar(boton, () => (orig
@@ -424,7 +436,7 @@ export function abrirNuevoCredito(op = {}) {
     hoja.setTitulo(orig ? 'Crédito renovado' : 'Crédito creado');
     hoja.setIzquierda({ texto: 'Listo', fn: () => hoja.cerrar(true) });
     vaciar(contenido); vaciar(pie);
-    contenido.append(marcaExito(orig ? '¡Crédito renovado!' : '¡Crédito creado!', `Crédito ${res.consecutivo_cliente} · ${res.codigo} · ${cl?.nombre ?? ''}`));
+    contenido.append(marcaExito(orig ? '¡Crédito renovado!' : '¡Crédito creado!', `${cr ? nombreCredito(cr) : `Crédito ${res.consecutivo_cliente}`} · ${res.codigo} · ${cl?.nombre ?? ''}`));
     confeti();
     const enviar = h('button.btn.whatsapp.block', { type: 'button' }, icon('enviar'), 'Enviar plan de pagos');
     const ver = h('button.btn.plain.block.mt-8', { type: 'button' }, 'Ver el crédito');

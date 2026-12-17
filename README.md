@@ -54,6 +54,7 @@ La app no tiene paso de compilación: los archivos de esta carpeta se publican t
    4. `20261217000004_cron.sql` — programación de las notificaciones (activa `pg_cron` y `pg_net`).
    5. `20261217000005_editar_eliminar_credito.sql` — corregir un crédito sin pagos y eliminar créditos.
    6. `20261217000006_mensajes_whatsapp.sql` — mensajes de WhatsApp nuevos (plan, bienvenida con plan y pago recibido).
+   7. `20261217000007_nombre_credito.sql` — nombre opcional del crédito ("Financiación de zapatos y reloj").
 4. Ejecuta también `supabase/seed.sql`, que contiene las plantillas de WhatsApp por defecto.
 
 Si un archivo muestra un error, no sigas con el siguiente. Revisa que hayas copiado el archivo completo.
@@ -218,9 +219,9 @@ Con Node instalado, desde la carpeta del proyecto:
 npm test
 ```
 
-Corre 56 pruebas: cálculos financieros (incluido el ejemplo de $600.000 en 8 cuotas de $150.000: ganancia 100 %, 12,5 % plana, 18,62 % efectiva mensual, equilibrio en la cuota 4), fechas, mora, distribución de pagos, plantillas, formato y la lista de archivos para uso sin conexión.
+Corre 61 pruebas: cálculos financieros (incluido el ejemplo de $600.000 en 8 cuotas de $150.000: ganancia 100 %, 12,5 % plana, 18,62 % efectiva mensual, equilibrio en la cuota 4), fechas, mora, distribución de pagos, plantillas, formato y la lista de archivos para uso sin conexión.
 
-`tests/sql/prueba_editar_eliminar.sql` prueba igual (y también se revierte) corregir y eliminar créditos.
+`tests/sql/prueba_editar_eliminar.sql` prueba igual (y también se revierte) corregir y eliminar créditos, y `tests/sql/prueba_nombre_credito.sql` el nombre del crédito (crear, corregir, renombrar con pagos, renovar, portal y notificaciones).
 
 Para probar la base de datos completa, pega `tests/sql/prueba_integral.sql` en el **SQL Editor** y ejecútalo. Crea dos usuarios temporales y recorre crédito, pagos parciales y múltiples, sobrepago, mora, condonación, deshacer, renovación, castigo, finalización, RLS y portal. Al final **revierte todo** y muestra `PRUEBAS OK (17 pasos)`. Ese "error" es intencional: así no queda ningún dato de prueba.
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderPlantilla, planWhatsApp, variablesMensaje, waHtml, enlaceWhatsApp, variablesUsadas, opcionesDePlantilla, OPCIONES_VIS } from '../js/core/templates.js';
+import { renderPlantilla, planWhatsApp, variablesMensaje, nombreCredito, waHtml, enlaceWhatsApp, variablesUsadas, opcionesDePlantilla, OPCIONES_VIS } from '../js/core/templates.js';
 import {
   cop, pct, parsePesos, parseDecimal, fechaCorta, fechaLarga, relativa, hoyBogota, normalizarTelefono,
   telefonoBonito, telefonoEnVivo, primerNombre, iniciales, slugArchivo, esFechaISO, copCorto, diaSemana,
@@ -160,4 +160,16 @@ test('Plan de WhatsApp: cuotas vencidas señaladas', () => {
   const plan = planWhatsApp(cuotas.map((c) => ({ ...c, pagado: 0, estado: 'pendiente' })), { hoy: '2027-01-20' });
   assert.ok(plan.startsWith('⚠️ 1. 15 dic 2026'));
   assert.ok(plan.includes('🔸 3. 13 feb 2027'));
+});
+
+test('Nombre del crédito: título propio o "Crédito N"', () => {
+  assert.equal(nombreCredito(credito), 'Crédito 1');
+  assert.equal(nombreCredito({ ...credito, titulo: '  ' }), 'Crédito 1');
+  assert.equal(nombreCredito({ ...credito, consecutivo_cliente: 3, titulo: null }), 'Crédito 3');
+  const conNombre = { ...credito, titulo: ' Financiación de zapatos y reloj ' };
+  assert.equal(nombreCredito(conNombre), 'Financiación de zapatos y reloj');
+  const v = variablesMensaje({ credito: conNombre, cliente, cuotas, hoy: '2027-01-20' });
+  assert.equal(v.credito, 'Financiación de zapatos y reloj');
+  assert.equal(renderPlantilla('Hola. Este es el plan de tu *{{credito}}* ({{codigo}}).', v),
+    'Hola. Este es el plan de tu *Financiación de zapatos y reloj* (MG-0007).');
 });

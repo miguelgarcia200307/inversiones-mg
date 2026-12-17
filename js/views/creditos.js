@@ -57,7 +57,7 @@ export default async function creditos({ store, router, accionRapida }) {
     const visibles = todos
       .filter(pasa)
       .map((cr) => ({ cr, cl: store.cliente(cr.cliente_id) }))
-      .filter(({ cr, cl }) => !q || coincide(`${cl?.nombre ?? ''} ${cr.codigo} ${nombreCredito(cr)} ${cl?.documento ?? ''}`, q))
+      .filter(({ cr, cl }) => !q || coincide(`${cl?.nombre ?? ''} ${cr.codigo} ${nombreCredito(cr)} Crédito ${cr.consecutivo_cliente} ${cl?.documento ?? ''}`, q))
       .sort((a, b) => String(b.cr.created_at).localeCompare(String(a.cr.created_at)) || b.cr.id - a.cr.id);
     if (!visibles.length) {
       cuerpo.append(vacio({ ilus: 'busqueda', titulo: 'Sin resultados', texto: q ? `No hay créditos que coincidan con "${q}".` : 'Ningún crédito en este filtro.' }));

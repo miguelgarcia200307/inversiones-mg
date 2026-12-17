@@ -172,7 +172,7 @@ export async function generarPDFPlan({ credito, cliente, cuotas, visibilidad: vi
     doc.text(`Página ${i} de ${paginas}`, W - M, H - 28, { align: 'right' });
   }
 
-  const nombre = `Plan-de-pagos-${slugArchivo(`Credito-${credito.consecutivo_cliente}`)}-${slugArchivo(cliente?.nombre ?? 'cliente')}.pdf`;
+  const nombre = `Plan-de-pagos-${slugArchivo(nombreCredito(credito))}-${slugArchivo(cliente?.nombre ?? 'cliente')}.pdf`;
   return { blob: doc.output('blob'), nombre };
 }
 

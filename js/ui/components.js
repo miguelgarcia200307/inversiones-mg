@@ -114,6 +114,35 @@ export function filaInterruptor(titulo, sub, marcado, onChange) {
 
 // ---------------- Campos ----------------
 let idCampo = 0;
+/**
+ * Campo opcional "Nombre del crédito" con sugerencias rápidas.
+ * Crédito = dinero en efectivo; Financiación = algo que el cliente pidió (zapatos, un reloj...).
+ * @param {string} valor  nombre actual ('' si no tiene)
+ * @param {(v:string)=>void} onInput
+ * @param {{ porDefecto?: string }} op  nombre que queda si se deja vacío (p. ej. "Crédito 2")
+ */
+export function campoNombreCredito(valor, onInput, { porDefecto } = {}) {
+  const inp = h('input.input', {
+    type: 'text', maxlength: 80, autocomplete: 'off', autocapitalize: 'sentences', enterkeyhint: 'done',
+    placeholder: 'Ej.: Financiación de zapatos y reloj',
+  });
+  inp.value = valor ?? '';
+  const poner = (v) => { inp.value = v; onInput(v); };
+  inp.addEventListener('input', () => onInput(inp.value));
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
+  const sugerencia = (texto, v) => h('button.chip.small', {
+    type: 'button',
+    onclick: () => { vibrar('seleccion'); poner(v); inp.focus(); inp.setSelectionRange(v.length, v.length); },
+  }, texto);
+  const ayuda = `Así lo verá el cliente en los mensajes, el PDF y su portal. Si lo dejas vacío, se llama "${porDefecto ?? 'Crédito 1, Crédito 2…'}".`;
+  return h('div',
+    campo('Nombre del crédito (opcional)', inp, { ayuda }),
+    h('div.chips.mt-8', { role: 'group', 'aria-label': 'Sugerencias de nombre' },
+      sugerencia('Crédito en efectivo', 'Crédito en efectivo'),
+      sugerencia('Financiación de…', 'Financiación de '),
+      sugerencia('Crédito de…', 'Crédito de ')));
+}
+
 export function campo(etiqueta, control, { ayuda, error } = {}) {
   const id = control.id || `campo-${++idCampo}`;
   control.id = id;

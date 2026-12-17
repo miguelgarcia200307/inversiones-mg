@@ -9,7 +9,7 @@ const NOMBRE_FREC = Object.fromEntries(FRECUENCIAS.map((f) => [f.id, f.nombre.to
 export const VARIABLES = Object.freeze([
   { clave: 'nombre', desc: 'Nombre completo' },
   { clave: 'primer_nombre', desc: 'Primer nombre' },
-  { clave: 'credito', desc: '"Crédito 1"' },
+  { clave: 'credito', desc: 'Nombre del crédito ("Financiación de zapatos" o "Crédito 1")' },
   { clave: 'codigo', desc: 'Código MG-0001' },
   { clave: 'fecha_inicio', desc: 'Fecha de inicio' },
   { clave: 'monto', desc: 'Valor prestado' },
@@ -142,7 +142,11 @@ export function planWhatsApp(cuotas, { mostrarEstado = true, hoy = null } = {}) 
   }).join('\n');
 }
 
-export function nombreCredito(credito) { return `Crédito ${credito.consecutivo_cliente}`; }
+/** Nombre del crédito: el que le puso el inversionista ("Financiación de zapatos") o "Crédito N". */
+export function nombreCredito(credito) {
+  const titulo = String(credito?.titulo ?? '').trim();
+  return titulo || `Crédito ${credito?.consecutivo_cliente ?? ''}`.trim();
+}
 
 /**
  * Construye todas las variables para un mensaje.
